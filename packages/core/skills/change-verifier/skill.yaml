@@ -1,0 +1,35 @@
+schema_version: 1
+id: change-verifier
+name: Change Verifier
+version: 0.1.0
+category: contribute
+description: "Proves a change works in the real program: tests, running interface and a virtual machine where supported."
+capabilities: [change-verifier]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [rules-read, evidence, user-approval]
+activation:
+  triggers: [change-verifier, change, verifier]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Run the checks and use the changed thing for real, including failure paths; say what you did not verify.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - A table: behaviour, how it was exercised, evidence, PASSED, FAILED or NOT VERIFIED.
+
+  Read the project's own rules first (AGENTS.md and the task guides it names, CONTRIBUTING.md, templates, any AI contribution policy). They override this skill. If the project bans AI-written contributions, say so and stop.
+  1. List the behaviours the change promises and what it could break, including upgrade from the previous version.
+  2. Run the project's tests and lint. Passing tests are not proof the feature works.
+  3. Exercise it for real: command, service or interface. For visual changes capture before and after.
+  4. Try failure paths: missing dependency, wrong input, run twice, interrupted, other platform or hardware.
+  5. Risky install, migration or system changes: use the project's virtual machine or container tests where it has them, not the user's machine, and ask first.
+  6. Leave the machine as you found it and say how you checked.
+
+  Work on the repository the user is in or names (ask the tools, e.g. gh repo view or git remote). Apply the next paragraph ONLY when that repository is omacom/omarchy; otherwise ignore it and do not look Omarchy up.
+  Omarchy (omacom/omarchy): read AGENTS.md and the matching guide in agents/skills/. Work in your own clone, never in /usr/share/omarchy. Verified bugs go to issues, ideas to Discussions, support questions to Discord. Run ./test/all before a push. Use the omarchy-contribute skill for filing if it is installed.

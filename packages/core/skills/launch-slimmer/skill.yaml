@@ -1,0 +1,36 @@
+schema_version: 1
+id: launch-slimmer
+name: Launch Slimmer
+version: 0.1.0
+category: performance
+description: "Finds and tests per-app rendering and runtime settings that reduce memory, alone and combined with trimming."
+capabilities: [launch-slimmer]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [baseline, evidence, undo, no-work-loss]
+activation:
+  triggers: [launch-slimmer, launch, slimmer]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Test one launch setting against the default, including drawing speed and features, before recommending it.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Table: setting, memory saved, CPU, startup time, drawing check, broken features, KEEP or REJECT.
+  - Give the exact user-level override and its removal.
+
+  1. Identify the toolkit (Qt, GTK, Electron, Chromium, other) from the running process, not from the name.
+  2. Candidates from the toolkit's own documentation for that version: render backend, GPU process, caches, allocator settings, optional components. Note ones already tested with no effect.
+  3. Test each against the default with the same actions: memory, CPU while scrolling and animating, startup, video and GPU features, fonts and theming. Take screenshots to compare drawing.
+  4. Combine only winners, then test with trimming: savings do not simply add.
+  5. Apply through a user-level desktop entry or drop-in, never by editing packaged files; check it survives an update.
+  6. Say which machines the result may not hold for (GPU, scale, monitors).
+
+  READ the project first: its README, results files, benchmark scripts and limits. Do not repeat an experiment it already ran without saying what is different.
+  SAFETY: start read-only. Experiment on throwaway apps with a temporary HOME in their own cgroup, never on the user's real apps or data without a yes for that run. Show the undo before any system change. Never trim, stop or kill anything with unsaved work, audio, calls, transfers or running jobs; if you cannot tell, it is busy.
+  NUMBERS: use PSS plus swapped pages (/proc/<pid>/smaps_rollup), cgroup memory files, MemAvailable and /proc/pressure/memory. A smaller process or group is not by itself a gain. Report median, range and every run; a difference inside the no-change noise is zero. Mark each statement MEASURED, DOCUMENTED (with source) or GUESS. Raw rows go to a file; keep process names and paths private before publishing.

@@ -1,0 +1,38 @@
+# Written before the routing fix and not used to tune it. Score once.
+skills:
+  repo-onboarder: { listed: "onboard me to this repository", natural: ["how is this project structured and how do I run its tests?", "I just cloned this, where do I start reading?"] }
+  style-learner: { listed: "learn how this project writes commits and PRs", natural: ["what gets rejected in this repo's pull requests?", "figure out the house style before I contribute"] }
+  issue-picker: { listed: "suggest an issue I can work on", natural: ["which open issue should I take next?", "I want to contribute something small, what is available?"] }
+  feature-scout: { listed: "check whether this feature was already requested", natural: ["I have an idea for a new omarchy toggle, was it rejected before?", "scout my feature idea upstream"] }
+  code-maintainer: { listed: "fix this upstream bug in their style", natural: ["write the patch for issue 42 following their conventions", "contribute a fix for the clipboard bug"] }
+  pr-creator: { listed: "open a pull request upstream", natural: ["I'm ready to submit this branch to the project", "draft the PR description for my change"] }
+  issue-reporter: { listed: "report this bug to the project", natural: ["help me file this crash upstream", "turn these notes into a proper bug report"] }
+  review-responder: { listed: "reply to the reviewer's feedback", natural: ["my PR got three comments, help me answer them", "handle the bot's findings on my pull request"] }
+  maintainer-eye: { listed: "maintainer review of my branch", natural: ["tear apart my diff before the maintainers see it", "will this PR get rejected?"] }
+  pr-tracker: { listed: "check on my pull requests", natural: ["any of my PRs waiting on me?", "give me the state of everything I submitted upstream"] }
+  ram-investigator: { listed: "audit my memory usage", natural: ["what is eating all the RAM on this laptop?", "my desktop feels heavy, which processes hold the memory?"] }
+  ram-implementer: { listed: "apply the RAM saving and measure it", natural: ["go ahead and implement the first memory fix", "try the memory change and revert it if it doesn't help"] }
+  bench-planner: { listed: "design a benchmark plan", natural: ["how do I benchmark this fairly?", "what test would prove my change saves RAM?"] }
+  change-verifier: { listed: "verify this change", natural: ["make sure my patch really does what it says", "test my fix in the actual program, not only unit tests"] }
+  system-guard: { listed: "help me change system settings safely", natural: ["I'm about to remove some packages, keep me from breaking the system", "disable this boot service carefully"] }
+  trim-lab: { listed: "run a trim experiment", natural: ["measure whether reclaiming idle app memory is worth it", "compare half trim against full trim"] }
+  app-dissector: { listed: "break down this app's memory", natural: ["why is VS Code taking 800 MB?", "what makes the browser so memory hungry?"] }
+  launch-slimmer: { listed: "slim this app's launch settings", natural: ["which flags would make Chromium start with less memory?", "can software rendering shrink this app?"] }
+  service-hunter: { listed: "find unused services", natural: ["what is running in the background that I never use?", "can I stop tracker and mongodb to free memory?"] }
+  kernel-reclaim-tuner: { listed: "test swap settings", natural: ["is zstd or lz4 better for my zram?", "would zswap help on this machine?"] }
+  agent-memory-auditor: { listed: "audit agent session memory", natural: ["why do my claude and codex processes use so much RAM?", "measure what the MCP gateway saves now"] }
+  work-loss-breaker: { listed: "attack my trim safety rules", natural: ["find a way the sleep service kills someone's upload", "is it possible app-sleep loses a draft?"] }
+  claim-keeper: { listed: "audit my published numbers", natural: ["does the 43% in the chart still hold?", "trace these results back to the data"] }
+ordinary:
+  - "reduce memory allocations in this loop"
+  - "add pagination to the pull request list component"
+  - "the users report a 500 when saving settings"
+  - "write the review comments table migration"
+  - "add a benchmark helper function to utils"
+  - "fix the failing unit test in the cart module"
+  - "make this service class easier to test"
+  - "verify the signature on incoming webhooks"
+  - "open the file in read mode"
+  - "create an issue tracker app in React"
+  - "document the kernel size parameter in this ML model"
+  - "add error handling around the launch configuration parser"

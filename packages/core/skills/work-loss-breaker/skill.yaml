@@ -1,0 +1,36 @@
+schema_version: 1
+id: work-loss-breaker
+name: Work Loss Breaker
+version: 0.1.0
+category: performance
+description: "Tries to make trimming or sleeping lose work or break running tasks, using throwaway apps, and turns each failure into a test."
+capabilities: [work-loss-breaker]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [baseline, evidence, undo, no-work-loss]
+activation:
+  triggers: [work-loss-breaker, work, loss, breaker]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Attack the idle rules with hidden busy states in throwaway apps; every failure becomes a test and a rule.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Matrix: case, expected, observed, SAFE, UNSAFE or NOT TESTED.
+  - Call the subagent tool (Agent or Task) once for a fresh reviewer to list missed cases; without it, say so.
+
+  1. Read the rules that decide something is idle, and every input they trust.
+  2. Cases: unsaved document, half-filled form, upload or download, paused media, silent call, screen share, long build with no output, network wait, timers, clipboard owner, background tab, multi-window and multi-process apps, focus on another monitor, suspend and resume, compositor or tool restart, missing sensors, clock change.
+  3. For each, create it in a throwaway app, run the rule in dry run, then live on that app only.
+  4. Check the result itself: data intact, process alive, audio continuous, delay on return.
+  5. Unknown or unreadable state must resolve to busy. Check that this holds when a command fails or returns junk.
+  6. Report a failing test for each hole before proposing the fix.
+
+  READ the project first: its README, results files, benchmark scripts and limits. Do not repeat an experiment it already ran without saying what is different.
+  SAFETY: start read-only. Experiment on throwaway apps with a temporary HOME in their own cgroup, never on the user's real apps or data without a yes for that run. Show the undo before any system change. Never trim, stop or kill anything with unsaved work, audio, calls, transfers or running jobs; if you cannot tell, it is busy.
+  NUMBERS: use PSS plus swapped pages (/proc/<pid>/smaps_rollup), cgroup memory files, MemAvailable and /proc/pressure/memory. A smaller process or group is not by itself a gain. Report median, range and every run; a difference inside the no-change noise is zero. Mark each statement MEASURED, DOCUMENTED (with source) or GUESS. Raw rows go to a file; keep process names and paths private before publishing.

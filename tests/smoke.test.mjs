@@ -91,9 +91,14 @@ test("SDK exposes validated constructors for extension types", () => {
 test("skill registry loads built-ins and resolves dependencies", async () => {
   const registry = await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory());
   assert.deepEqual(registry.list().map((skill) => skill.id), [
-    "api-breaker", "backend-engineer", "backend-optimizer", "competitor-researcher", "database-guardian",
-    "deep-researcher", "design-director", "frontend-engineer", "goldfish-brainstorm", "goldfish-review",
-    "incident-debugger", "lead-finder", "motion-3d", "seo-geo-aeo", "shark-tank"
+    "agent-memory-auditor", "api-breaker", "app-dissector", "backend-engineer", "backend-optimizer",
+    "bench-planner", "change-verifier", "claim-keeper", "code-maintainer", "competitor-researcher",
+    "database-guardian", "deep-researcher", "design-director", "feature-scout", "frontend-engineer",
+    "goldfish-brainstorm", "goldfish-review", "incident-debugger", "issue-picker", "issue-reporter",
+    "kernel-reclaim-tuner", "launch-slimmer", "lead-finder", "maintainer-eye", "motion-3d",
+    "pr-creator", "pr-tracker", "ram-implementer", "ram-investigator", "repo-onboarder",
+    "review-responder", "seo-geo-aeo", "service-hunter", "shark-tank", "style-learner",
+    "system-guard", "trim-lab", "work-loss-breaker"
   ]);
 });
 
@@ -324,7 +329,7 @@ test("verification report supports static and adversarial check categories", () 
 
 test("pack registry loads built-ins and resolves dependencies", async () => {
   const registry = await PackRegistry.fromDirectory(getBuiltInPacksDirectory());
-  assert.deepEqual(registry.list().map((pack) => pack.id), ["fullstack", "research", "security"]);
+  assert.deepEqual(registry.list().map((pack) => pack.id), ["contribute", "fullstack", "lean", "research", "security"]);
   const skills = (await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory()));
   for (const pack of registry.list()) for (const id of pack.skills) assert.ok(skills.get(id), `${pack.id}: ${id}`);
 });

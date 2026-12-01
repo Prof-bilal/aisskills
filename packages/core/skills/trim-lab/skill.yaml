@@ -1,0 +1,37 @@
+schema_version: 1
+id: trim-lab
+name: Trim Lab
+version: 0.1.0
+category: performance
+description: "Designs and runs memory trimming experiments that measure usable memory gained, refill after use and the cost of coming back."
+capabilities: [trim-lab]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [baseline, evidence, undo, no-work-loss]
+activation:
+  triggers: [trim-lab, trim, lab]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Judge a trim by usable memory gained, what stays saved after use and the delay on return, with a no-trim control.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Compare trim against an untrimmed control at the same moment, order alternated, at least 5 runs.
+  - Report: saved right after, saved after real use, MemAvailable change, return delay (p50, p95, worst), stall time, trim duration.
+  - Verdict per scenario: GAIN, NO GAIN or WORSE, including the time the trim itself took.
+
+  1. Question and pass line first: which app, idle how long, what counts as a win and what counts as a regression.
+  2. Scenarios: idle desktop; another program needing memory; frequent returns; rare returns; low-memory (4 GB, real boot limit or a labelled slice emulation).
+  3. Return actions must touch the memory (switch tabs, open files, scroll history), not only press a key.
+  4. Variants one at a time: full or partial reclaim (memory.reclaim), chunked, idle limits, swappiness for the reclaim, adaptive against fixed.
+  5. Watch refill, swap or zram growth, major faults, CPU of the trimmer and of the app.
+  6. Say what the test apps do not represent, and do one real-app confirmation only with permission.
+
+  READ the project first: its README, results files, benchmark scripts and limits. Do not repeat an experiment it already ran without saying what is different.
+  SAFETY: start read-only. Experiment on throwaway apps with a temporary HOME in their own cgroup, never on the user's real apps or data without a yes for that run. Show the undo before any system change. Never trim, stop or kill anything with unsaved work, audio, calls, transfers or running jobs; if you cannot tell, it is busy.
+  NUMBERS: use PSS plus swapped pages (/proc/<pid>/smaps_rollup), cgroup memory files, MemAvailable and /proc/pressure/memory. A smaller process or group is not by itself a gain. Report median, range and every run; a difference inside the no-change noise is zero. Mark each statement MEASURED, DOCUMENTED (with source) or GUESS. Raw rows go to a file; keep process names and paths private before publishing.

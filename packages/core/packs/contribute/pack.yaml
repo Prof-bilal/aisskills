@@ -1,0 +1,23 @@
+schema_version: 1
+id: contribute
+name: Open Source and Performance
+version: 0.1.0
+description: Skills for contributing to open source and for measured Linux memory work.
+skills:
+  - repo-onboarder
+  - style-learner
+  - issue-picker
+  - feature-scout
+  - code-maintainer
+  - pr-creator
+  - issue-reporter
+  - review-responder
+  - maintainer-eye
+  - pr-tracker
+  - ram-investigator
+  - ram-implementer
+  - bench-planner
+  - change-verifier
+  - system-guard
+dependencies:
+  packs: []

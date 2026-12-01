@@ -1,0 +1,36 @@
+schema_version: 1
+id: bench-planner
+name: Benchmark Planner
+version: 0.1.0
+category: performance
+description: "Plans repeatable before and after measurements with a fixed baseline, several runs and a noise limit."
+capabilities: [bench-planner]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [rules-read, evidence, user-approval]
+activation:
+  triggers: [bench-planner, bench, planner]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Fix the question, metric, setup, runs and pass line before measuring; include regressions and noise.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Save BENCH_PLAN.md with exact commands, run count, noise limit and the pass or fail line, written before any results.
+  - List what the plan cannot show.
+
+  1. One question and primary metric (for example PSS of the desktop session after 5 minutes idle), plus guard metrics: launch time, latency, CPU, battery, features.
+  2. Fix the conditions: version, hardware, power mode, fresh boot or warm, same apps and files, settle time, no updates or indexing running.
+  3. At least 5 runs per version, alternating versions to spread drift. Report median, range and every run.
+  4. Noise: measure the unchanged system twice; a difference inside that range counts as nothing.
+  5. Script it: one command records raw data and versions to files. The script must not change the system it measures except by switching versions, and must restore it.
+  6. Include scenarios where the change might lose, and a real-use scenario, not only idle.
+  7. Report template: setup, results, guards, limits, raw data path. Never publish personal data from process lists.
+
+  Work on the repository the user is in or names (ask the tools, e.g. gh repo view or git remote). Apply the next paragraph ONLY when that repository is omacom/omarchy; otherwise ignore it and do not look Omarchy up.
+  Omarchy (omacom/omarchy): read AGENTS.md and the matching guide in agents/skills/. Work in your own clone, never in /usr/share/omarchy. Verified bugs go to issues, ideas to Discussions, support questions to Discord. Run ./test/all before a push. Use the omarchy-contribute skill for filing if it is installed.

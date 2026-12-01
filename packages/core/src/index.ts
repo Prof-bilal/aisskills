@@ -317,6 +317,38 @@ export interface TaskPlan {
   successCriteria: string[];
 }
 
+/**
+ * Skills loaded only when asked for. A rule matches when all its patterns appear, in any order; earlier rows win.
+ * shortcut: word groups still miss unusual wording; naming the skill always works.
+ */
+const ASKED_SKILLS: [string, RegExp[][]][] = [
+  ["claim-keeper", [[/numbers?|figures?|\bclaims?\b|results|\d+ ?%|chart|benchmarks?/, /readme|published|chart|raw data|\bdata\b|still (true|hold)|trace|verify|audit|\bclaims?\b/]]],
+  ["work-loss-breaker", [[/\blos(e|es|ing)\b|\bkills?\b|freezes?\b|break|attack|safe(ty)?\b/, /trim\w*|sleep\w*|idle rules?|app-?sleep|unsaved|draft|upload/], [/trim(ming)? safety|idle rules/]]],
+  ["trim-lab", [[/memory\.reclaim/], [/\btrim(s|ming)?\b|reclaim(ing)? (idle|app)/, /test|experiment|measur\w*|compare|benchmark|worth|help|improve|tune/]]],
+  ["review-responder", [[/review(er)?('s)?\b|greptile|\bbot('s)?\b|requested changes/, /comments?|feedback|findings?|requested changes|asked for changes/, /respond|reply|address|handle|answer|resolve|fix|asked|left|got|what now|requested|changes/], [/comments?\b/, /my (pr|pull request)/, /answer|reply|respond|address|handle/]]],
+  ["maintainer-eye", [[/maintainer('s)?|project owner/, /review|merge|critique|tear apart|eye|before/], [/review|critique|tear apart/, /my (diff|branch|patch|pr|changes?)\b/], [/\b(pr|pull request|branch|patch|diff)\b/, /(get|be) (rejected|merged)|would .{0,40}merge/]]],
+  ["pr-tracker", [[/\bprs?\b|pull requests?|contributions|everything i submitted/, /status|state of|check on|track|waiting|need(s)? (me|action)|happening|show|list|any of/]]],
+  ["pr-creator", [[/(create|open|write|draft|prepare|submit|raise|make|send)\b.{0,30}\b(\bprs?\b|pull requests?)/], [/\bsubmit\b/, /branch|my (change|fix|patch)|upstream/], [/\bsend\b.{0,30}upstream/]]],
+  ["code-maintainer", [[/fix|patch|implement|contribute|work on/, /upstream|issue #?\d+|their (style|conventions)|project'?s style|(way|as) the maintainers|following .{0,20}conventions|contribute a fix/]]],
+  ["issue-reporter", [[/report|file|write up|turn .{0,30}into|draft|create|open/, /bug report|github issue|(report|file).{0,30}\b(bug|crash|problem)\b|issue (for|about|on) /], [/found a bug|(this|the) (problem|bug|crash)/, /report|write up|(tell|for) the maintainers/]]],
+  ["issue-picker", [[/good first issue/], [/issues?\b|something (small|to contribute)|contribute to/, /find|pick|suggest|choose|which|what should|available|can (work|take)|take next|want to contribute/]]],
+  ["feature-scout", [[/feature|toggle|setting|idea for/, /requested|rejected|already|asked for|scout|research|propose|suggest|upstream|before i/], [/asked for/, /upstream/]]],
+  ["style-learner", [[/style|conventions|how .{0,30}(accepted|rejected|merged)|gets? (accepted|rejected|merged)|expect from|writes? commits/, /contribut\w*|project|repo\w*|pull requests?|\bprs?\b|commits?|maintainers|house/]]],
+  ["repo-onboarder", [[/onboard/], [/understand|new to|walk me through|get me up to speed|where do i start|get started|structured|laid out|layout|map out|just cloned/, /repo\w*|code ?base|project|\bthis\b/]]],
+  ["change-verifier", [[/verify|prove|make sure|check|test/, /(my|this|the) (change|fix|patch)\b/, /works?|does what|behaves|actual|real|running|end to end|verify/]]],
+  ["agent-memory-auditor", [[/\bram\b|memory|\bmib\b|\d+ ?mb\b|tokens?|saving|heavy/, /mcp|agent[- ]?(sessions?|lean|memory)|claude|codex|gateway/]]],
+  ["kernel-reclaim-tuner", [[/zram|zswap|swappiness|swap settings|kernel (memory )?settings|reclaim settings|lz4|zstd/]]],
+  ["launch-slimmer", [[/launch|renderer?|rendering|flags?|environment variables?|software rendering/, /\bram\b|memory|\bmib\b|\d+ ?mb\b|lighter|shrink|slim|smaller/]]],
+  ["service-hunter", [[/services?|daemons?|background|localsearch|tracker|docker|mongodb/, /unused|unnecessary|never use|don'?t need|do i need|stop|on[- ]demand|using (\bram\b|memory|\bmib\b|\d+ ?mb\b)|free memory|running/]]],
+  ["app-dissector", [[/dissect|break ?down|what is inside|why (is|does|do|are)|what makes/, /\bram\b|memory|\bmib\b|\d+ ?mb\b|dissect/]]],
+  ["ram-implementer", [[/apply|implement|go ahead|make the|try the/, /\bram\b|memory|\bmib\b|\d+ ?mb\b/, /optimi[sz]\w*|saving|change|fix|revert/]]],
+  ["bench-planner", [[/benchmark/, /plan|design|fair\w*|how (do|should) i|what test/], [/before and after/, /test|measure|benchmark/], [/how should i measure|what test would/, /\bram\b|memory|benchmark|saves?/]]],
+  ["system-guard", [[/system guard/], [/safe(ly)?|careful\w*|without breaking|from breaking|keep me from/, /system|boot|service|packages?|systemd|config/]]],
+  ["ram-investigator", [[/\bram\b|memory|\bmib\b|\d+ ?mb\b/, /where|what|which|audit|investigate|reduce|lower|too much|eating|hold|usage|find out/]]]
+];
+/** Words that mark a request to write code, which must not be taken as a request for one of these skills. */
+const CODING_REQUEST = /\b(function|loop|component|parser|endpoint|helper|unit tests?|class|migration|react|webhooks?|allocations|ml model|database|cart|api)\b|\bcreate an? [\w -]{0,30}\bapp\b|\bopen the file\b|users? report/;
+
 export function analyzeTask(task: string): TaskAnalysis {
   const normalized = task.trim().toLowerCase();
   if (!normalized) throw new Error("task cannot be empty");
@@ -369,6 +401,8 @@ export function analyzeTask(task: string): TaskAnalysis {
   if (/(goldfish review|(review|critique|stress.?test|poke holes in|red.?team|premortem)\b.{0,20}\b(plan|proposal|design doc\w*|spec|prd|strategy|document|roadmap|pitch deck)\b)/.test(normalized)) capabilities.add("doc-review");
   if (/(brainstorm|\bideate\b|(give me|come up with|generate) (\w+ )?ideas)/.test(normalized)) capabilities.add("brainstorm");
   if (/(deep research|literature review|^research\b|(please |can you |help me )research\b|do (some )?research|research (the|whether|how|why|what))/.test(normalized)) capabilities.add("deep-research");
+  const coding = CODING_REQUEST.test(normalized);
+  for (const [id, rules] of ASKED_SKILLS) if (normalized.includes(id) || (!coding && rules.some((all) => all.every((pattern) => pattern.test(normalized))))) capabilities.add(id);
   if (claimsToVerify.length) capabilities.add("claim-verification");
 
   return {
@@ -416,7 +450,7 @@ export function routeSkills(analysis: TaskAnalysis, availableSkillIds: string[])
     if (available.has(id) && !selected.includes(id)) selected.push(id);
   };
 
-  const intents: [string, string][] = [["leads", "lead-finder"], ["competitors", "competitor-researcher"], ["pitch", "shark-tank"], ["doc-review", "goldfish-review"], ["brainstorm", "goldfish-brainstorm"], ["deep-research", "deep-researcher"]];
+  const intents: [string, string][] = [...ASKED_SKILLS.map(([id]): [string, string] => [id, id]), ["leads", "lead-finder"], ["competitors", "competitor-researcher"], ["pitch", "shark-tank"], ["doc-review", "goldfish-review"], ["brainstorm", "goldfish-brainstorm"], ["deep-research", "deep-researcher"]];
   for (const [capability, skill] of intents) if (analysis.capabilities.includes(capability)) add(skill);
   const capabilityRoutes: Record<string, string[]> = {
     authentication: ["backend-engineer"],

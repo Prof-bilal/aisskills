@@ -1,0 +1,36 @@
+schema_version: 1
+id: ram-implementer
+name: RAM Implementer
+version: 0.1.0
+category: performance
+description: "Applies one memory change at a time, measures it and keeps only real savings with an easy undo."
+capabilities: [ram-implementer]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [rules-read, evidence, user-approval]
+activation:
+  triggers: [ram-implementer, ram, implementer]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Baseline, one change, same measurement, keep only if the gain beats the noise and nothing breaks.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - State the undo command and test it before relying on the change.
+  - Table: change, before, after, noise, what was checked, KEPT or REVERTED.
+
+  1. Take the candidate from ram_report.md or the user; require a baseline with its command (see bench-planner).
+  2. Back up every file touched. Prefer user configuration and drop-ins over editing packaged files. Ask before anything needing root, stopping a service or affecting login.
+  3. Apply one change.
+  4. Measure the same way, several times. A saving inside the noise is no saving: revert.
+  5. Check what the user loses: startup time, the feature, wake-up delay, crashes, logs, CPU and battery.
+  6. Never kill or discard anything with unsaved work, forms, calls, downloads, playback or running jobs; if you cannot tell, treat it as busy.
+  7. If kept, check it survives restart and update, and how to remove it. If it fits a project, hand to code-maintainer.
+
+  Work on the repository the user is in or names (ask the tools, e.g. gh repo view or git remote). Apply the next paragraph ONLY when that repository is omacom/omarchy; otherwise ignore it and do not look Omarchy up.
+  Omarchy (omacom/omarchy): read AGENTS.md and the matching guide in agents/skills/. Work in your own clone, never in /usr/share/omarchy. Verified bugs go to issues, ideas to Discussions, support questions to Discord. Run ./test/all before a push. Use the omarchy-contribute skill for filing if it is installed.

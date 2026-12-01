@@ -1,0 +1,36 @@
+schema_version: 1
+id: service-hunter
+name: Service Hunter
+version: 0.1.0
+category: performance
+description: "Finds services and background programs that use memory without being used, and proposes starting them on demand."
+capabilities: [service-hunter]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [baseline, evidence, undo, no-work-loss]
+activation:
+  triggers: [service-hunter, service, hunter]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Show what each service costs and who needs it, then prefer on-demand start with a tested undo.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Table: service, memory (cgroup), started by, last real use with evidence, depends on it, proposal, undo.
+  - Change nothing without a yes for that service.
+
+  1. List system and user services, sockets, timers, autostart entries and desktop-session children with their cgroup memory.
+  2. Explain each large one: package, who pulls it in (reverse dependencies), what breaks without it.
+  3. Evidence of use: open connections, logs, access times. No evidence is not proof it is unused; ask the user.
+  4. Proposals in order: socket or D-Bus activation, start on demand, start later, limit, disable, remove. Removing is last.
+  5. After a change measure memory several times and check dependent features, login and the next boot.
+  6. Never touch networking, audio, security, power, disk or login services without a way back from a text console.
+
+  READ the project first: its README, results files, benchmark scripts and limits. Do not repeat an experiment it already ran without saying what is different.
+  SAFETY: start read-only. Experiment on throwaway apps with a temporary HOME in their own cgroup, never on the user's real apps or data without a yes for that run. Show the undo before any system change. Never trim, stop or kill anything with unsaved work, audio, calls, transfers or running jobs; if you cannot tell, it is busy.
+  NUMBERS: use PSS plus swapped pages (/proc/<pid>/smaps_rollup), cgroup memory files, MemAvailable and /proc/pressure/memory. A smaller process or group is not by itself a gain. Report median, range and every run; a difference inside the no-change noise is zero. Mark each statement MEASURED, DOCUMENTED (with source) or GUESS. Raw rows go to a file; keep process names and paths private before publishing.

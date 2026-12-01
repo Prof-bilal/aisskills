@@ -483,6 +483,15 @@ The built-in catalog includes:
   tests) and `incident-debugger` (evidence-backed root causes)
 - Frontend and design: `frontend-engineer`, `design-director`, `motion-3d` and
   `seo-geo-aeo`
+- Open source: `repo-onboarder`, `style-learner`, `issue-picker`,
+  `feature-scout`, `code-maintainer`, `pr-creator`, `issue-reporter`,
+  `review-responder`, `maintainer-eye`, `pr-tracker` and `change-verifier`.
+  They read the project's own rules first and post nothing without your approval.
+- Linux memory work: `ram-investigator`, `ram-implementer`, `bench-planner` and
+  `system-guard`
+- Memory lab: `trim-lab`, `app-dissector`, `launch-slimmer`, `service-hunter`,
+  `kernel-reclaim-tuner`, `agent-memory-auditor`, `work-loss-breaker` and
+  `claim-keeper`, for measured and reversible memory savings
 - Research and ideas: `goldfish-brainstorm`, `goldfish-review` (fresh reviewers
   that never saw your chat), `deep-researcher`, `competitor-researcher`,
   `lead-finder` and `shark-tank`. They load in full when you ask for that kind of
@@ -491,7 +500,7 @@ The built-in catalog includes:
   [Elephant-Goldfish Model](https://github.com/google/elephant-goldfish-model).
 
 Skill packs in `packages/core/packs` reference these skill IDs without copying
-their definitions: `fullstack`, `research` and `security`.
+their definitions: `contribute`, `fullstack`, `lean`, `research` and `security`.
 
 ## Package layout
 

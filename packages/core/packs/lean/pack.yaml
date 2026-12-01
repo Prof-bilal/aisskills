@@ -1,0 +1,20 @@
+schema_version: 1
+id: lean
+name: Linux Memory Lab
+version: 0.1.0
+description: Skills for reducing memory use on Linux desktops and coding agents, with measured and safe changes.
+skills:
+  - claim-keeper
+  - work-loss-breaker
+  - trim-lab
+  - launch-slimmer
+  - service-hunter
+  - kernel-reclaim-tuner
+  - agent-memory-auditor
+  - app-dissector
+  - ram-investigator
+  - ram-implementer
+  - bench-planner
+  - system-guard
+dependencies:
+  packs: []
