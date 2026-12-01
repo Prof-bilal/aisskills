@@ -1,0 +1,36 @@
+schema_version: 1
+id: app-dissector
+name: App Dissector
+version: 0.1.0
+category: performance
+description: "Breaks one application down into private, shared, graphics, file-backed and swapped memory and explains why each part exists."
+capabilities: [app-dissector]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [baseline, evidence, undo, no-work-loss]
+activation:
+  triggers: [app-dissector, app, dissector]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Measure one app by memory kind and process, then test causes one change at a time.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - A table per process and kind: private anonymous, shared, file-backed, graphics, swapped.
+  - For each large part: the cause, how it was shown, and the lever that could reduce it.
+
+  1. Fix a scenario (fresh start, then typical use) and the version.
+  2. Process tree and cgroup; smaps_rollup per process, then smaps to group by mapping: heap, anonymous, libraries, fonts, caches, GPU and DMA buffers.
+  3. Separate what disappears when the app closes from what other apps share.
+  4. Find causes by experiment: with and without an extension, plugin, tab, renderer or setting. Use heap tools the runtime offers (Chromium, Electron, Qt, GTK) on a throwaway profile.
+  5. Growth over time: sample under repeated use to tell a leak from a cache that stops growing.
+  6. Rank levers by measured size and what the user loses. Report upstream bugs found, with links.
+
+  READ the project first: its README, results files, benchmark scripts and limits. Do not repeat an experiment it already ran without saying what is different.
+  SAFETY: start read-only. Experiment on throwaway apps with a temporary HOME in their own cgroup, never on the user's real apps or data without a yes for that run. Show the undo before any system change. Never trim, stop or kill anything with unsaved work, audio, calls, transfers or running jobs; if you cannot tell, it is busy.
+  NUMBERS: use PSS plus swapped pages (/proc/<pid>/smaps_rollup), cgroup memory files, MemAvailable and /proc/pressure/memory. A smaller process or group is not by itself a gain. Report median, range and every run; a difference inside the no-change noise is zero. Mark each statement MEASURED, DOCUMENTED (with source) or GUESS. Raw rows go to a file; keep process names and paths private before publishing.

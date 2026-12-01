@@ -317,6 +317,38 @@ export interface TaskPlan {
   successCriteria: string[];
 }
 
+/**
+ * Skills loaded only when asked for. A rule matches when all its patterns appear, in any order; earlier rows win.
+ * shortcut: word groups still miss unusual wording; naming the skill always works.
+ */
+const ASKED_SKILLS: [string, RegExp[][]][] = [
+  ["claim-keeper", [[/numbers?|figures?|\bclaims?\b|results|\d+ ?%|chart|benchmarks?/, /readme|published|chart|raw data|\bdata\b|still (true|hold)|trace|verify|audit|\bclaims?\b/]]],
+  ["work-loss-breaker", []], // no clear gain in benchmarks yet, so only its name loads it
+  ["trim-lab", [[/memory\.reclaim/], [/\btrim(s|ming)?\b|reclaim(ing)? (idle|app)/, /test|experiment|measur\w*|compare|benchmark|worth|help|improve|tune/]]],
+  ["review-responder", [[/review(er)?('s)?\b|greptile|\bbot('s)?\b|requested changes/, /comments?|feedback|findings?|requested changes|asked for changes/, /respond|reply|address|handle|answer|resolve|fix|asked|left|got|what now|requested|changes/], [/comments?\b/, /my (pr|pull request)/, /answer|reply|respond|address|handle/]]],
+  ["maintainer-eye", []], // no clear gain in benchmarks yet, so only its name loads it
+  ["pr-tracker", [[/\bprs?\b|pull requests?|contributions|everything i submitted/, /status|state of|check on|track|waiting|need(s)? (me|action)|happening|show|list|any of/]]],
+  ["pr-creator", [[/(create|open|write|draft|prepare|submit|raise|make|send)\b.{0,30}\b(\bprs?\b|pull requests?)/], [/\bsubmit\b/, /branch|my (change|fix|patch)|upstream/], [/\bsend\b.{0,30}upstream/]]],
+  ["code-maintainer", [[/fix|patch|implement|contribute|work on/, /upstream|issue #?\d+|their (style|conventions)|project'?s style|(way|as) the maintainers|following .{0,20}conventions|contribute a fix/]]],
+  ["issue-reporter", [[/report|file|write up|turn .{0,30}into|draft|create|open/, /bug report|github issue|(report|file).{0,30}\b(bug|crash|problem)\b|issue (for|about|on) /], [/found a bug|(this|the) (problem|bug|crash)/, /report|write up|(tell|for) the maintainers/]]],
+  ["issue-picker", [[/good first issue/], [/issues?\b|something (small|to contribute)|contribute to/, /find|pick|suggest|choose|which|what should|available|can (work|take)|take next|want to contribute/]]],
+  ["feature-scout", [[/feature|toggle|setting|idea for/, /requested|rejected|already|asked for|scout|research|propose|suggest|upstream|before i/], [/asked for/, /upstream/]]],
+  ["style-learner", [[/style|conventions|how .{0,30}(accepted|rejected|merged)|gets? (accepted|rejected|merged)|expect from|writes? commits/, /contribut\w*|project|repo\w*|pull requests?|\bprs?\b|commits?|maintainers|house/]]],
+  ["repo-onboarder", [[/onboard/], [/understand|new to|walk me through|get me up to speed|where do i start|get started|structured|laid out|layout|map out|just cloned/, /repo\w*|code ?base|project|\bthis\b/]]],
+  ["change-verifier", [[/verify|prove|make sure|check|test/, /(my|this|the) (change|fix|patch)\b/, /works?|does what|behaves|actual|real|running|end to end|verify/]]],
+  ["agent-memory-auditor", [[/\bram\b|memory|\bmib\b|\d+ ?mb\b|tokens?|saving|heavy/, /mcp|agent[- ]?(sessions?|lean|memory)|claude|codex|gateway/]]],
+  ["kernel-reclaim-tuner", [[/zram|zswap|swappiness|swap settings|kernel (memory )?settings|reclaim settings|lz4|zstd/]]],
+  ["launch-slimmer", [[/launch|renderer?|rendering|flags?|environment variables?|software rendering/, /\bram\b|memory|\bmib\b|\d+ ?mb\b|lighter|shrink|slim|smaller/]]],
+  ["service-hunter", [[/services?|daemons?|background|localsearch|tracker|docker|mongodb/, /unused|unnecessary|never use|don'?t need|do i need|stop|on[- ]demand|using (\bram\b|memory|\bmib\b|\d+ ?mb\b)|free memory|running/]]],
+  ["app-dissector", []], // no clear gain in benchmarks yet, so only its name loads it
+  ["ram-implementer", [[/apply|implement|go ahead|make the|try the/, /\bram\b|memory|\bmib\b|\d+ ?mb\b/, /optimi[sz]\w*|saving|change|fix|revert/]]],
+  ["bench-planner", [[/benchmark/, /plan|design|fair\w*|how (do|should) i|what test/], [/before and after/, /test|measure|benchmark/], [/how should i measure|what test would/, /\bram\b|memory|benchmark|saves?/]]],
+  ["system-guard", [[/system guard/], [/safe(ly)?|careful\w*|without breaking|from breaking|keep me from/, /system|boot|service|packages?|systemd|config/]]],
+  ["ram-investigator", [[/\bram\b|memory|\bmib\b|\d+ ?mb\b/, /where|what|which|audit|investigate|reduce|lower|too much|eating|hold|usage|find out/]]]
+];
+/** Words that mark a request to write code, which must not be taken as a request for one of these skills. */
+const CODING_REQUEST = /\b(function|loop|component|parser|endpoint|helper|unit tests?|class|migration|react|webhooks?|allocations|ml model|database|cart|api)\b|\bcreate an? [\w -]{0,30}\bapp\b|\bopen the file\b|users? report/;
+
 export function analyzeTask(task: string): TaskAnalysis {
   const normalized = task.trim().toLowerCase();
   if (!normalized) throw new Error("task cannot be empty");
@@ -336,8 +368,10 @@ export function analyzeTask(task: string): TaskAnalysis {
   if (/(secret|credential|api key|password)/.test(normalized)) capabilities.add("secrets");
   if (/(validate|validation|sanitize|parser|injection)/.test(normalized)) capabilities.add("input-validation");
   if (/(prompt injection|untrusted instruction|jailbreak)/.test(normalized)) capabilities.add("prompt-injection");
-  if (/(screenshot|ui|interface|frontend|page|responsive|visual|accessibility|\bseo\b|web vitals|hydration)/.test(normalized)) capabilities.add("frontend");
+  if (/(screenshot|\bui\b|interface|frontend|page|responsive|visual|accessibility|web vitals|hydration)/.test(normalized)) capabilities.add("frontend");
   if (/(landing page|redesign|dashboard|onboarding|signup (form|page|screen)|design system|design\.md|polish|competitor.*page|\bui\b|\bux\b|layout|mockup|typography|\btheme\b|colou?r (palette|scheme))/.test(normalized)) capabilities.add("design");
+  if (/(\bseo\b|\bgeo\b|\baeo\b|search (ranking|visibility|engine)|rank(ing)? (on|in|higher)|ai (search|answers|overviews)|chatgpt|perplexity|keyword research|sitemap|robots\.txt|llms\.txt|meta description|structured data|backlink)/.test(normalized)) capabilities.add("seo");
+  if (/(animat|parallax|scrollytelling|scroll[ -]?(story|driven|trigger|effect|reveal|scrub)|three\.?js|\b3d\b|webgl|webgpu|react three fiber|\bgsap\b|\bshader|apple[ -]style|\.gl(b|tf)\b)/.test(normalized)) capabilities.add("motion");
   if (/(api|backend|server|service|endpoint)/.test(normalized)) capabilities.add("backend");
   if (/(api|endpoint|http|graphql|route)/.test(normalized)) capabilities.add("api-security");
   if (/(database|schema|sql|mongo|postgres|query|migration)/.test(normalized)) capabilities.add("database");
@@ -355,6 +389,20 @@ export function analyzeTask(task: string): TaskAnalysis {
   if (/(test|qa|quality|regression|integration)/.test(normalized)) capabilities.add("qa");
   if (/(code review|review this change|pull request)/.test(normalized)) capabilities.add("code-review");
   if (/(requirement|acceptance criteria|specification)/.test(normalized)) capabilities.add("requirements");
+  if (/(slow (api|endpoint|server|backend|request|quer)|(api|endpoint|server|backend|request|quer(y|ies)).*(is |are )?(slow|latency)|latency|throughput|bottleneck|memory leak|load test|too slow|make (it|this) faster)/.test(normalized)) capabilities.add("backend-performance");
+  if (/(pen ?test|security (review|audit|check|issue|hole|problem)|(review|audit|check).*\bsecurity\b|\bidor\b|\bbola\b|\bssrf\b|exploit|vulnerabilit|(attack|break into) (the |my |our )?(api|endpoint|backend|server))/.test(normalized)) capabilities.add("api-attack");
+  if (/(incident|outage|root cause|post-?mortem|in production|production (bug|error|crash|issue)|\b50[023]\b)/.test(normalized)) capabilities.add("incident");
+  if (/(charg|refund|payment|payout|billing|billed|checkout|transfer|credits|subscription)/.test(normalized)) capabilities.add("money");
+  if (/(delete|drop|truncate|purge|backfill|migrat|remove all)/.test(normalized) && /(table|column|record|row|account|user|data|event|session|invoice)/.test(normalized)) capabilities.add("database");
+  if (/(address|phone number|personal data|\bpii\b|date of birth|other (people|users?)\b|another user|anonymous|file uploads?)/.test(normalized)) capabilities.add("personal-data");
+  if (/((find|get|build|scrape|collect|make)\b.{0,40}\b(leads|prospects)\b|lead (list|finder|generation|scrap\w*)|prospect list)/.test(normalized)) capabilities.add("leads");
+  if (/(competitor (research|analysis)|competitive (analysis|intel\w*|landscape|research)|(research|analy[sz]e|compare|find|who are).{0,30}\bcompetitors?\b)/.test(normalized)) capabilities.add("competitors");
+  if (/(shark ?tank|\bsharks\b|investor panel|(pitch|validate) (my|this|our|a) (\w+ )?(idea|startup|business)|would (you|investors?) invest)/.test(normalized)) capabilities.add("pitch");
+  if (/(goldfish review|(review|critique|stress.?test|poke holes in|red.?team|premortem)\b.{0,20}\b(plan|proposal|design doc\w*|spec|prd|strategy|document|roadmap|pitch deck)\b)/.test(normalized)) capabilities.add("doc-review");
+  if (/(brainstorm|\bideate\b|(give me|come up with|generate) (\w+ )?ideas)/.test(normalized)) capabilities.add("brainstorm");
+  if (/(deep research|literature review|^research\b|(please |can you |help me )research\b|do (some )?research|research (the|whether|how|why|what))/.test(normalized)) capabilities.add("deep-research");
+  const coding = CODING_REQUEST.test(normalized);
+  for (const [id, rules] of ASKED_SKILLS) if (normalized.includes(id) || (!coding && rules.some((all) => all.every((pattern) => pattern.test(normalized))))) capabilities.add(id);
   if (claimsToVerify.length) capabilities.add("claim-verification");
 
   return {
@@ -366,47 +414,63 @@ export function analyzeTask(task: string): TaskAnalysis {
   };
 }
 
+export type SkillLevel = "none" | "card" | "full";
+
+/**
+ * How much skill text a task is worth, decided from its words so it costs no model call.
+ * shortcut: word rules misread vague prompts ("fix it"); the user can say "no skills" or "use the full skill".
+ */
+export const asksForFullSkill = (task: string): boolean => /\b(use|load|with)( the)? full skills?\b/i.test(task);
+
+export function skillLevel(task: string): SkillLevel {
+  const text = task.trim().toLowerCase();
+  if (/\b(no|without|skip)( the| any)? skills?\b/.test(text)) return "none";
+  if (asksForFullSkill(text)) return "full";
+  const short = text.length <= 200;
+  const destructive = /\b(delete|drop|truncate|purge|wipe|migrat\w*|backfill|remove all)\b/.test(text);
+  // Edits that cannot change behaviour stay cheap even when they mention a risky area.
+  if (short && !destructive && /\b(typos?|comments?|docstring|readme|docs|whitespace|prettier|lint|imports?|spelling|wording|reword|capitali[sz]e|copyright)\b/.test(text)) return "none";
+  if (destructive || /(charg|refund|payment|payout|billing|billed|checkout|transfer|credits|subscription|stripe)/.test(text)
+    || /(\bauth|(?<!console )\blog ?in\b|sign ?in\b|password|permission|\broles?\b|\badmins?\b|two.factor|\b2fa\b|\btokens?\b|credential|secret|api key|leak)/.test(text)
+    || /(security|vulnerab|\bidor\b|inject|\bxss\b|\bcsrf\b|\bssrf\b|exploit)/.test(text)
+    || /(rename.*\b(column|table)\b|schema change|personal data|\bpii\b|address|phone number)/.test(text)
+    || /(other (people|users?)\b|another user|anonymous|file uploads?)/.test(text)
+    || /(production|outage|incident|post-?mortem|\b50[023]\b|site is down|data loss)/.test(text)) return "full";
+  if (text.length > 600 || /from scratch/.test(text)) return "full";
+  if (short && /^(what|why|how|where|which|explain|show|list|describe|translate|hi|hello|thanks)\b/.test(text)) return "none";
+  // Making something new is more than a tweak, even when it mentions a colour or label.
+  if (short && !/^(write|create|build|design|implement)\b/.test(text) && /\b(rename|padding|margin|colou?r|font|align|spinner|console log|print|log statement|format|tidy|bump|version number|label|icon)\b/.test(text)) return "none";
+  return "card";
+}
+
 export function routeSkills(analysis: TaskAnalysis, availableSkillIds: string[]): string[] {
   const available = new Set(availableSkillIds);
   const selected: string[] = [];
   const add = (id: string) => {
     if (available.has(id) && !selected.includes(id)) selected.push(id);
   };
-  add("repo-explorer");
-  add("planner");
-  if (analysis.claimsToVerify.length || analysis.capabilities.includes("claim-verification") || analysis.capabilities.includes("security-review")) add("evidence-first");
 
+  const intents: [string, string][] = [...ASKED_SKILLS.map(([id]): [string, string] => [id, id]), ["leads", "lead-finder"], ["competitors", "competitor-researcher"], ["pitch", "shark-tank"], ["doc-review", "goldfish-review"], ["brainstorm", "goldfish-brainstorm"], ["deep-research", "deep-researcher"]];
+  for (const [capability, skill] of intents) if (analysis.capabilities.includes(capability)) add(skill);
   const capabilityRoutes: Record<string, string[]> = {
-    "security-review": ["security-reviewer", "threat-model"],
-    authentication: ["auth-security"],
-    authorization: ["authorization-security"],
-    secrets: ["secrets-review"],
-    "input-validation": ["input-validation"],
-    "api-security": ["api-security"],
-    "prompt-injection": ["prompt-injection-review"],
-    "frontend": ["frontend-engineer", "ui-designer"],
+    authentication: ["backend-engineer"],
+    authorization: ["backend-engineer"],
+    secrets: ["backend-engineer"],
+    "input-validation": ["backend-engineer"],
+    "api-security": ["backend-engineer"],
+    backend: ["backend-engineer"],
+    database: ["database-guardian"],
+    "backend-performance": ["backend-optimizer"],
+    "api-attack": ["api-breaker"],
+    incident: ["incident-debugger"],
+    money: ["backend-engineer"],
+    "personal-data": ["backend-engineer"],
+    frontend: ["frontend-engineer"],
     design: ["design-director"],
-    "backend": ["backend-engineer", "fullstack-engineer"],
-    "database": ["database-architect"],
-    "dependency-security": ["dependency-security"],
-    "agent-security": ["agent-security"],
-    supabase: ["supabase-engineer"],
-    firebase: ["firebase-engineer"],
-    clerk: ["clerk-engineer"],
-    payments: ["payments-engineer"],
-    "browser-reference": ["browser-reference"],
-    research: ["researcher"],
-    ideation: ["brainstorm"],
-    "product-thinking": ["product-engineer", "idea-validator", "feature-prioritizer"],
-    architecture: ["architecture-review", "tech-stack-selector"],
-    qa: ["qa-engineer", "regression-checker", "integration-verifier"],
-    "code-review": ["code-reviewer"],
-    requirements: ["requirements-checker"]
+    motion: ["motion-3d"],
+    seo: ["seo-geo-aeo"]
   };
   for (const capability of analysis.capabilities) for (const skill of capabilityRoutes[capability] ?? []) add(skill);
-  if (analysis.kind === "bug-fix") add("simplify");
-  if (analysis.kind === "feature" && analysis.capabilities.includes("frontend") && analysis.capabilities.includes("backend")) add("fullstack-engineer");
-  if (analysis.kind !== "research") add("completion-checker");
   return selected;
 }
 
@@ -742,6 +806,14 @@ export type SkillRiskLevel = "low" | "medium" | "high";
 
 export interface SkillManifest {
   instructions?: string;
+  /** Short checklist delivered for ordinary tasks instead of the full instructions. */
+  card?: string;
+  /** Benchmarks showed the card matches the full text for this skill, so risky tasks get the card too. */
+  card_is_enough?: boolean;
+  /** Loaded in full, alone, whenever the task asks for it, whatever the task's size. */
+  intent?: boolean;
+  /** Benchmarks showed no gain, so it loads only when the task names it or asks for the full skill. */
+  on_request?: boolean;
   schema_version: number;
   id: string;
   name: string;

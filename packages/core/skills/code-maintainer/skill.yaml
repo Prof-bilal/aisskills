@@ -1,0 +1,40 @@
+schema_version: 1
+id: code-maintainer
+name: Code Maintainer
+version: 0.1.0
+category: contribute
+description: "Makes the smallest change in the style of the project, with its tests, ready to submit."
+capabilities: [code-maintainer]
+requires:
+  permissions: [repository.read, network.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [rules-read, evidence, user-approval]
+activation:
+  triggers: [code-maintainer, code, maintainer]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Reproduce, change as little as possible in the project style, add its kind of test and run its checks.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Branch from the up-to-date default branch; one purpose per change.
+  - Run the project checks and report each as PASSED, FAILED or NOT RUN with the command.
+  - Show the diff summary and anything you saw but left alone.
+
+  Read the project's own rules first (AGENTS.md and the task guides it names, CONTRIBUTING.md, templates, any AI contribution policy). They override this skill. If the project bans AI-written contributions, say so and stop.
+  1. Use REPO_GUIDE.md and STYLE_CARD.md if they exist; otherwise read one similar file and one recent merged change first.
+  2. Confirm the task and reproduce the bug, or state the behaviour wanted.
+  3. Find the root cause and every caller that is affected.
+  4. Change only what the task needs. Match naming, structure and comment style. No drive-by refactors, reformatting or new dependencies.
+  5. Add or extend tests the way the project does; see the new test fail without the fix.
+  6. Update docs, help text and migrations when the project expects them.
+  7. Re-read the whole diff for debug output, secrets, personal paths and unrelated files.
+  The user must be able to explain every line: summarise why each part exists.
+  Never post, comment, open, close, push or force-push without showing the exact text or command and getting a yes for that action. A yes for one does not cover the next.
+
+  Work on the repository the user is in or names (ask the tools, e.g. gh repo view or git remote). Apply the next paragraph ONLY when that repository is omacom/omarchy; otherwise ignore it and do not look Omarchy up.
+  Omarchy (omacom/omarchy): read AGENTS.md and the matching guide in agents/skills/. Work in your own clone, never in /usr/share/omarchy. Verified bugs go to issues, ideas to Discussions, support questions to Discord. Run ./test/all before a push. Use the omarchy-contribute skill for filing if it is installed.

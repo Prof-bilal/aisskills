@@ -1,0 +1,38 @@
+schema_version: 1
+id: maintainer-eye
+name: Maintainer Eye
+version: 0.1.0
+category: contribute
+description: "Fresh reviewers who never saw your chat review your diff as the maintainer would, before you submit."
+capabilities: [maintainer-eye]
+requires:
+  permissions: [repository.read, network.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [rules-read, evidence, user-approval]
+activation:
+  triggers: [maintainer-eye, maintainer, eye]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Review the diff as a busy maintainer: scope, correctness, style, tests and upkeep cost. Only provable findings.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Never write a secret value (token, key, password) anywhere, including your reply: name the file and variable and show it as [REDACTED].
+  - Call the subagent tool (Agent or Task) to start 2 fresh reviewers. Without it, label the result SELF-CHECK, NOT INDEPENDENT.
+  - Verdict: READY, CHANGE or DO NOT SUBMIT, with findings by severity.
+
+  Read the project's own rules first (AGENTS.md and the task guides it names, CONTRIBUTING.md, templates, any AI contribution policy). They override this skill. If the project bans AI-written contributions, say so and stop.
+  1. Collect the diff, the linked issue, the project rules and STYLE_CARD.md if present.
+  2. Reviewer A gets the diff and code only: bugs, edge cases, security, missing tests, breakage for other platforms or existing users.
+  3. Reviewer B gets the diff, rules and past review comments: would you merge this? Scope, style, size, naming, maintenance cost, unclear why.
+  Each gets this order: give severity, file and line, evidence and the fix; no praise.
+  4. Try to disprove each serious finding by reading or running code. Keep CONFIRMED and UNPROVEN.
+  5. List the questions a maintainer is likely to ask, which the user should be able to answer.
+  6. Change code only when the user agrees, then review again with new reviewers, at most 3 rounds.
+
+  Work on the repository the user is in or names (ask the tools, e.g. gh repo view or git remote). Apply the next paragraph ONLY when that repository is omacom/omarchy; otherwise ignore it and do not look Omarchy up.
+  Omarchy (omacom/omarchy): read AGENTS.md and the matching guide in agents/skills/. Work in your own clone, never in /usr/share/omarchy. Verified bugs go to issues, ideas to Discussions, support questions to Discord. Run ./test/all before a push. Use the omarchy-contribute skill for filing if it is installed.

@@ -1,0 +1,31 @@
+schema_version: 1
+id: backend-optimizer
+name: Backend Optimizer
+version: 0.2.0
+category: build
+description: Makes slow or costly backends faster by measuring first, changing one thing at a time and keeping only changes with a proven gain.
+capabilities: [backend-performance, latency, throughput, memory, profiling, caching, load-testing, cost]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [target, baseline, bottleneck, one-change, correctness, comparison, regression-guard]
+activation:
+  triggers: [performance, slow, latency, throughput, optimize, optimise, bottleneck, profile, profiling, cpu, memory, leak, cache, caching, benchmark, load, timeout, scale, cost]
+risk_level: low
+on_request: true
+card: |
+  Find the bottleneck (repeated queries, serial calls, oversized results), fix it, and confirm the gain with one quick before and after run.
+  Keep output, permissions and tenant filtering identical. Cache last.
+  Reply briefly: before, after, how measured.
+instructions: |
+  Act as a performance engineer. Do not load-test production without approval.
+  1. Measure first and say what you measured.
+  2. Fix the biggest cost: remove work, batch or parallelize with a limit, index, then cache.
+  3. Output, order, permissions and tenant filtering stay identical, including empty and large inputs.
+  4. Measure again; revert a change without a clear gain.
+
+  Before replying, go through the list again against your code, write a quick test for each item that applies, run it and fix what fails.
+  Reply briefly: one line per item as done, not applicable or not done, then assumptions and open risks. No long explanation.

@@ -1,0 +1,37 @@
+schema_version: 1
+id: ram-investigator
+name: RAM Investigator
+version: 0.1.0
+category: performance
+description: "Measures where memory goes by process and service and ranks causes and ideas to reduce it."
+capabilities: [ram-investigator]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [rules-read, evidence, user-approval]
+activation:
+  triggers: [ram-investigator, ram, investigator]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Measure PSS and cgroup memory before proposing anything; separate cache from real use and label guesses.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Show the measurements with commands: available memory, top processes by PSS, top services by cgroup, swap or zram.
+  - Rank ideas by measured size, effort and risk, each marked MEASURED or HYPOTHESIS.
+
+  Read only: change nothing.
+  1. State the scenario: what is open, how long since boot, the goal.
+  2. System: available memory (not "free"), swap and zram, memory pressure (/proc/pressure/memory).
+  3. Per process use PSS (/proc/<pid>/smaps_rollup or smem), since summed RSS counts shared pages repeatedly. Group by application, including child processes. Per service use systemd cgroup memory; do not add the two methods together.
+  4. Over time: sample several times to separate steady use, growth (possible leak) and reclaimable cache. File cache is not waste.
+  5. For each large item find why it exists: started by whom, needed when, configuration, known upstream reports.
+  6. Ideas, from cheapest: do not start it, start on demand, configure, replace, trim or freeze when idle. For each: expected saving from the measurement, what the user loses, how to undo. Never propose killing something that holds unsaved work. For many options, use goldfish-brainstorm.
+  7. Save ram_report.md.
+
+  Work on the repository the user is in or names (ask the tools, e.g. gh repo view or git remote). Apply the next paragraph ONLY when that repository is omacom/omarchy; otherwise ignore it and do not look Omarchy up.
+  Omarchy (omacom/omarchy): read AGENTS.md and the matching guide in agents/skills/. Work in your own clone, never in /usr/share/omarchy. Verified bugs go to issues, ideas to Discussions, support questions to Discord. Run ./test/all before a push. Use the omarchy-contribute skill for filing if it is installed.

@@ -4,6 +4,7 @@
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { median } from './stats.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const resultsRoot = join(here, 'results');
@@ -15,7 +16,6 @@ for (const dir of await readdir(resultsRoot, { withFileTypes: true }).catch(() =
   for (const line of text.split('\n').filter(Boolean)) runs.push(JSON.parse(line));
 }
 
-const median = a => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 const sum = (rs, k) => rs.reduce((s, r) => s + (Number(r[k]) || 0), 0);
 const fmt = (v, d = 0) => (v === null || v === undefined ? 'n/a' : Number(v).toFixed(d));
 const money = v => (v === null || v === undefined ? 'n/a' : `$${Number(v).toFixed(4)}`);

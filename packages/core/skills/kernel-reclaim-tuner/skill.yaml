@@ -1,0 +1,36 @@
+schema_version: 1
+id: kernel-reclaim-tuner
+name: Kernel Reclaim Tuner
+version: 0.1.0
+category: performance
+description: "Tests zram, swap and kernel memory reclaim settings one at a time under load, with a way back."
+capabilities: [kernel-reclaim-tuner]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [baseline, evidence, undo, no-work-loss]
+activation:
+  triggers: [kernel-reclaim-tuner, kernel, reclaim, tuner]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Record current values, change one temporary setting, test under pressure, restore, and keep only clear wins.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Show current values before any change and the command that restores each.
+  - Compare responsiveness and stalls under pressure, not only free memory.
+
+  1. Read: zramctl and zram stats (compression ratio), swap priorities, zswap state, vm sysctls, multi-generational LRU, cgroup limits, any out-of-memory daemon. Note which the distribution sets and why.
+  2. Hypothesis per setting from kernel documentation for the running version.
+  3. Temporary runtime change only, one at a time; persistent only after it wins and the user agrees.
+  4. Workload: repeatable memory pressure beside an interactive task. Measure stall time, major faults, swap traffic, CPU, task delay and any kill.
+  5. Stop the run if the machine stalls; set the limit before starting.
+  6. A setting that helps one workload and hurts another is reported as a trade-off, not a win.
+
+  READ the project first: its README, results files, benchmark scripts and limits. Do not repeat an experiment it already ran without saying what is different.
+  SAFETY: start read-only. Experiment on throwaway apps with a temporary HOME in their own cgroup, never on the user's real apps or data without a yes for that run. Show the undo before any system change. Never trim, stop or kill anything with unsaved work, audio, calls, transfers or running jobs; if you cannot tell, it is busy.
+  NUMBERS: use PSS plus swapped pages (/proc/<pid>/smaps_rollup), cgroup memory files, MemAvailable and /proc/pressure/memory. A smaller process or group is not by itself a gain. Report median, range and every run; a difference inside the no-change noise is zero. Mark each statement MEASURED, DOCUMENTED (with source) or GUESS. Raw rows go to a file; keep process names and paths private before publishing.

@@ -21,3 +21,7 @@ benchmarks/results/*/runs.jsonl
 # Local tool state
 .contextgit/
 .shiki/
+
+# quality benchmark: raw agent streams and judge cache are local artifacts
+benchmarks/results/*/raw/
+benchmarks/results/judge-cache/

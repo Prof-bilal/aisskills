@@ -1,0 +1,38 @@
+schema_version: 1
+id: agent-memory-auditor
+name: Agent Memory Auditor
+version: 0.1.0
+category: performance
+description: "Measures memory and tokens per coding agent session and MCP server and checks that idle detection still works."
+capabilities: [agent-memory-auditor]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [baseline, evidence, undo, no-work-loss]
+activation:
+  triggers: [agent-memory-auditor, agent, memory, auditor]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Measure each session process tree and its MCP servers, count tokens from usage data, and verify idle rules against real session state.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Never write a secret value (token, key, password) anywhere, including your reply: name the file and variable and show it as [REDACTED].
+  - Table per session: agent, version, state, process-tree PSS, MCP servers running, idle time.
+  - Token claims come only from usage data or a tokenizer, labelled which.
+  - Check that idle detection reads the current session format; report BROKEN, OK or NOT CHECKED.
+
+  1. Group processes by session, including subagents, MCP servers, shells and build commands they started.
+  2. Costs: memory when nothing is called, first-call start delay, later-call delay, memory after use, tool definition tokens with and without the gateway on the same task.
+  3. Idle logic: which files or signals mark idle, long-busy sessions, background agents, scheduled wake-ups, resumed sessions. These formats may be undocumented, so recheck after every agent update using a throwaway session.
+  4. Compatibility: tool names, permission rules, project-only servers, config backup and restore.
+  5. Never stop a real session or edit real agent config without a yes; never print keys from config files.
+  6. Rank what to build next by measured cost.
+
+  READ the project first: its README, results files, benchmark scripts and limits. Do not repeat an experiment it already ran without saying what is different.
+  SAFETY: start read-only. Experiment on throwaway apps with a temporary HOME in their own cgroup, never on the user's real apps or data without a yes for that run. Show the undo before any system change. Never trim, stop or kill anything with unsaved work, audio, calls, transfers or running jobs; if you cannot tell, it is busy.
+  NUMBERS: use PSS plus swapped pages (/proc/<pid>/smaps_rollup), cgroup memory files, MemAvailable and /proc/pressure/memory. A smaller process or group is not by itself a gain. Report median, range and every run; a difference inside the no-change noise is zero. Mark each statement MEASURED, DOCUMENTED (with source) or GUESS. Raw rows go to a file; keep process names and paths private before publishing.

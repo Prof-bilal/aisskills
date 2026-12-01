@@ -13,7 +13,7 @@ import { StdioClientTransport } from '../packages/cli/node_modules/@modelcontext
 import { InMemoryTransport } from '../packages/cli/node_modules/@modelcontextprotocol/sdk/dist/esm/inMemory.js';
 import { createMcpServer } from '../packages/cli/dist/mcp.js';
 import { CapabilityBroker } from '../packages/cli/dist/capability-broker.js';
-import { CoreRuntime, openPackageCatalog, installSkillPackage, prepareCapability, planPackageActivation } from '../packages/core/dist/index.js';
+import { CoreRuntime, openPackageCatalog, installSkillPackage, prepareCapability, planPackageActivation, SkillRegistry, getBuiltInSkillsDirectory } from '../packages/core/dist/index.js';
 import { syntheticTools } from './fixtures/synthetic-mcp.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -115,13 +115,12 @@ try {
   results.startup.native = { servers: fleet.length, tools: fleet.reduce((s, v) => s + v, 0), readyMs: Math.round(median(native.map(x => x.ms))), rssMb: Math.round(median(native.map(x => x.rss)) / 1024) };
   results.startup.aiskills = { servers: 1, tools: 4, readyMs: Math.round(median(aiskills.map(x => x.ms))), rssMb: Math.round(median(aiskills.map(x => x.rss)) / 1024) };
 
-  // 5. Routing quality over the 43 built-in skills.
-  const core = new Set(['repo-explorer', 'planner', 'evidence-first', 'completion-checker']);
+  // 5. Routing quality over the built-in skills.
   const corpus = YAML.parse(await readFile(join(here, 'config', 'routing-tasks.yaml'), 'utf8'));
   let tp = 0, picked = 0, expected = 0, wrong = 0, sel = 0, base = 0; const misses = [];
   for (const c of corpus) {
     const plan = await planPackageActivation(catalog, project, c.task);
-    const specific = plan.builtinSkills.filter(id => !core.has(id));
+    const specific = plan.builtinSkills;
     const hit = c.expect.filter(id => specific.includes(id));
     tp += hit.length; picked += specific.length; expected += c.expect.length;
     wrong += c.reject.filter(id => plan.builtinSkills.includes(id)).length;
@@ -130,6 +129,16 @@ try {
   }
   results.routing = { tasks: corpus.length, precision: +(tp / picked).toFixed(3), recall: +(tp / expected).toFixed(3), wrongPicks: wrong, avgSelectedTokens: Math.round(sel / corpus.length), allSkillsTokens: Math.round(base / corpus.length), misses };
 } finally { catalog.close(); await rm(root, { recursive: true, force: true }); }
+
+// 6. Built-in skill footprint: every built-in must ship instructions; report what each one costs to deliver.
+const builtins = await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory());
+const footprint = builtins.list().map(m => {
+  const hasInstructions = typeof m.instructions === 'string' && m.instructions.trim().length > 0;
+  const instructionChars = hasInstructions ? m.instructions.length : 0;
+  const deliveredBytes = Buffer.byteLength(m.instructions ?? ''); // what load_skill / use_skills deliver at full level
+  return { id: m.id, hasInstructions, instructionChars, instructionTokens: tok(instructionChars), deliveredBytes, deliveredTokens: tok(deliveredBytes) };
+}).sort((a, b) => b.deliveredBytes - a.deliveredBytes);
+results.footprint = { skills: footprint, total: footprint.reduce((s, f) => s + f.deliveredTokens, 0) };
 
 const row = cells => `| ${cells.join(' | ')} |`;
 const md = [
@@ -149,7 +158,12 @@ const md = [
   row(['AI Skills', 1, 4, `${results.startup.aiskills.readyMs} ms`, `${results.startup.aiskills.rssMb} MB`]),
   '', `Cost AI Skills pays instead: each tool call starts its gateway, about **${results.startup.coldCallMs} ms** per call here (more with the real Warden sandbox).`,
   '', '## 5. Built-in skill routing', '',
-  `${results.routing.tasks} labelled tasks. Precision ${results.routing.precision}, recall ${results.routing.recall}, ${results.routing.wrongPicks} clearly wrong picks. Average selected guidance ~${results.routing.avgSelectedTokens} tok vs ~${results.routing.allSkillsTokens} tok for all 43 skills.`,
+  `${results.routing.tasks} labelled tasks. Precision ${results.routing.precision}, recall ${results.routing.recall}, ${results.routing.wrongPicks} clearly wrong picks. Average selected guidance ~${results.routing.avgSelectedTokens} tok vs ~${results.routing.allSkillsTokens} tok for all ${footprint.length} skills.`,
+  '', '## 6. Built-in skill footprint', '',
+  row(['Skill', 'Has instructions', 'Instructions (chars)', 'Delivered (tok, chars/4)']), row(['---', '---', '---', '---']),
+  ...results.footprint.skills.map(f => row([f.id, f.hasInstructions ? 'yes' : 'NO (metadata only)', f.instructionChars, f.deliveredTokens])),
+  '', `Built-ins without instructions (deliver metadata only): ${results.footprint.skills.filter(f => !f.hasInstructions).map(f => f.id).join(', ') || 'none'}.`,
+  '', `All built-ins together ~${results.footprint.total} tok.`,
   '', ...results.routing.misses.map(m => `- missed: "${m.task}" expected ${m.expected.join(', ')}; got ${m.got.join(', ') || 'nothing task-specific'}`),
 ].join('\n');
 await mkdir(out, { recursive: true });

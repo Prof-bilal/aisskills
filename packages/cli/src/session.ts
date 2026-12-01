@@ -32,7 +32,7 @@ type Plan=Awaited<ReturnType<typeof planPackageActivation>>;
 export async function buildSkillGuidance(catalog:Catalog,plan:Plan,task:string,agent:string):Promise<{guidance:string[];before:HookCommand[];after:HookCommand[]}> {
   const guidance:string[]=[];const before:HookCommand[]=[];const after:HookCommand[]=[];
   const builtin=await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory());
-  for(const id of plan.builtinSkills)guidance.push(`${id}:\n${JSON.stringify(builtin.get(id))}`);
+  for(const id of plan.builtinSkills){const m=builtin.get(id)!;guidance.push(`${id}:\n${(plan.level==='card'?m.card:undefined)??m.instructions??m.description}`);}
   for(const id of plan.selectedPackages) {
     const p=catalog.get(id);
     if(p.manifest.compatible_agents.length&&!p.manifest.compatible_agents.includes(agent)) throw new Error(`Capability ${id} is incompatible with ${agent}`);

@@ -1,0 +1,36 @@
+schema_version: 1
+id: system-guard
+name: System Guard
+version: 0.1.0
+category: performance
+description: "Makes system changes safe: backup, tested undo and no loss of unsaved work."
+capabilities: [system-guard]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [rules-read, evidence, user-approval]
+activation:
+  triggers: [system-guard, system, guard]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Before changing the system: show the plan, back up, know the undo, protect unsaved work, ask.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Before any change show: exact commands, files touched, backup location, undo command, what could break. Wait for a yes.
+  - After it, verify the system and the undo path.
+
+  1. Inspect read-only first: current state, what depends on it, running work that could be lost.
+  2. Rank the risk: user setting, user service, system package or service, boot, login, disk or network. The last four need a way back that works without the desktop (second terminal, snapshot, live media).
+  3. Back up with timestamps and confirm the copy exists. Take a system snapshot if the machine has the tool.
+  4. Prefer reversible and temporary changes first. One change at a time.
+  5. Never remove or overwrite what you did not create without showing it. No unquoted or possibly empty variables in delete commands.
+  6. Never kill apps with unsaved work, calls, downloads or running jobs.
+  7. Verify, then record what changed in a log with the undo command. If something breaks, undo first and investigate after.
+
+  Work on the repository the user is in or names (ask the tools, e.g. gh repo view or git remote). Apply the next paragraph ONLY when that repository is omacom/omarchy; otherwise ignore it and do not look Omarchy up.
+  Omarchy (omacom/omarchy): read AGENTS.md and the matching guide in agents/skills/. Work in your own clone, never in /usr/share/omarchy. Verified bugs go to issues, ideas to Discussions, support questions to Discord. Run ./test/all before a push. Use the omarchy-contribute skill for filing if it is installed.

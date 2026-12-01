@@ -1,5 +1,8 @@
 # AI Skills
 
+**[Website](https://aisskills.vercel.app)** · AI Skills is a free, open-source agent skill manager. It picks the
+right skills for each task in Claude Code, Codex, OpenCode and Gemini CLI.
+
 AI Skills is a local-first runtime for reusable AI-agent skills, skill packs,
 project context, evidence-backed verification, permissions, and agent adapters.
 It is designed to work with coding agents already installed on your machine.
@@ -105,7 +108,7 @@ rejected.
 aiskills skills list
 aiskills packs list
 aiskills packs install security
-aiskills profile create security --packs=core,security --mode=review-first
+aiskills profile create security --packs=security --mode=review-first
 aiskills profile use security
 aiskills plan "review the authentication implementation"
 aiskills verify "authentication is complete" --run-tests --run-static
@@ -171,6 +174,7 @@ Add it to `.claude/settings.json` (project) or `~/.claude/settings.json` (user):
 {
   "hooks": {
     "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "aiskills hook" }] }],
+    "PreCompact": [{ "hooks": [{ "type": "command", "command": "aiskills hook" }] }],
     "PreToolUse": [{ "hooks": [{ "type": "command", "command": "aiskills guard" }] }],
     "Stop": [{ "hooks": [{ "type": "command", "command": "aiskills reply-guard" }] }]
   },
@@ -461,21 +465,44 @@ layouts require explicit bundle mappings and fail import with an actionable erro
 Skills are declarative YAML manifests in `packages/core/skills`. They are
 loaded by the core registry and routed by capability and task context.
 
+How much is loaded depends on the task, decided by word rules with no model call:
+nothing for small edits and questions, a short checklist for ordinary work, and
+the full skill for risky or large tasks such as money, auth, personal data and
+deletion. Database, incident and API security work gets the checklist even when
+risky, because it scored the same as the full skill in
+`benchmarks/skill-levels`. `incident-debugger` and `backend-optimizer` showed no
+gain there, so they load only when you name them or ask for the full skill. The
+hook sends each skill once per session. Say "no skills" or "use the full skill"
+to override.
+
 The built-in catalog includes:
 
-- Core: repository exploration, planning, orchestration, evidence-first,
-  simplification, and completion checking
-- Build: backend, frontend, full-stack, database, UI, product engineering,
-  and technical writing
-- Think: research, brainstorming, idea validation, adversarial review,
-  architecture, prioritization, build-vs-buy, and startup validation
-- QA: QA engineering, code review, requirements, regression, and integration
-  verification
-- Security: security review, authentication, authorization, input validation,
-  API, dependency, secrets, agent, prompt-injection, and threat modeling
+- Backend: `backend-engineer` (APIs and services, failure cases first),
+  `database-guardian` (schemas, queries, safe migrations), `backend-optimizer`
+  (measured performance fixes), `api-breaker` (security flaws proven by local
+  tests) and `incident-debugger` (evidence-backed root causes)
+- Frontend and design: `frontend-engineer`, `design-director`, `motion-3d` and
+  `seo-geo-aeo`
+- Open source: `repo-onboarder`, `style-learner`, `issue-picker`,
+  `feature-scout`, `code-maintainer`, `pr-creator`, `issue-reporter`,
+  `review-responder`, `maintainer-eye`, `pr-tracker` and `change-verifier`.
+  They read the project's own rules first and post nothing without your approval.
+- Linux memory work: `ram-investigator`, `ram-implementer`, `bench-planner` and
+  `system-guard`
+- `maintainer-eye`, `app-dissector` and `work-loss-breaker` showed no clear gain
+  in benchmarks yet, so they load only when you name them
+- Memory lab: `trim-lab`, `app-dissector`, `launch-slimmer`, `service-hunter`,
+  `kernel-reclaim-tuner`, `agent-memory-auditor`, `work-loss-breaker` and
+  `claim-keeper`, for measured and reversible memory savings
+- Research and ideas: `goldfish-brainstorm`, `goldfish-review` (fresh reviewers
+  that never saw your chat), `deep-researcher`, `competitor-researcher`,
+  `lead-finder` and `shark-tank`. They load in full when you ask for that kind of
+  work and use web search by default; Firecrawl or similar tools are used if
+  connected. The fresh-reviewer idea comes from Google's
+  [Elephant-Goldfish Model](https://github.com/google/elephant-goldfish-model).
 
 Skill packs in `packages/core/packs` reference these skill IDs without copying
-their definitions: `core`, `fullstack`, `security`, `research`, and `product`.
+their definitions: `contribute`, `fullstack`, `lean`, `research` and `security`.
 
 ## Package layout
 

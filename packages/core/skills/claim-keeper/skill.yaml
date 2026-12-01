@@ -1,0 +1,36 @@
+schema_version: 1
+id: claim-keeper
+name: Claim Keeper
+version: 0.1.0
+category: performance
+description: "Traces every published number to raw data, reruns what it can and flags claims that no longer hold."
+capabilities: [claim-keeper]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [baseline, evidence, undo, no-work-loss]
+activation:
+  triggers: [claim-keeper, claim, keeper]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  Each number needs a raw data file, a command and a date; rerun it and downgrade what does not reproduce.
+instructions: |
+  REQUIRED before you reply (a reply without these is unfinished):
+  - Table: claim, where it appears, raw rows, recomputed value, TRACED, MISMATCH, NOT REPRODUCED or NO DATA.
+  - Propose the corrected sentence for every failing claim; edit only with a yes.
+
+  1. Collect every number and comparison from READMEs, charts, reports, package descriptions and site pages.
+  2. Trace to raw rows and the script version that made them; recompute with the stated statistic. Check units, which baseline, and whether the best moment was chosen (for example right after a trim).
+  3. Check that charts are generated from the current data.
+  4. Rerun cheap benchmarks where safe; compare with the earlier range. A newer run that disagrees is shown beside the old one, never silently replaced.
+  5. Flag: synthetic stated as real, one observation stated as typical, savings summed that do not add, missing machine and date.
+  6. Fix wording to match the evidence, keeping the limits next to the headline.
+
+  READ the project first: its README, results files, benchmark scripts and limits. Do not repeat an experiment it already ran without saying what is different.
+  SAFETY: start read-only. Experiment on throwaway apps with a temporary HOME in their own cgroup, never on the user's real apps or data without a yes for that run. Show the undo before any system change. Never trim, stop or kill anything with unsaved work, audio, calls, transfers or running jobs; if you cannot tell, it is busy.
+  NUMBERS: use PSS plus swapped pages (/proc/<pid>/smaps_rollup), cgroup memory files, MemAvailable and /proc/pressure/memory. A smaller process or group is not by itself a gain. Report median, range and every run; a difference inside the no-change noise is zero. Mark each statement MEASURED, DOCUMENTED (with source) or GUESS. Raw rows go to a file; keep process names and paths private before publishing.

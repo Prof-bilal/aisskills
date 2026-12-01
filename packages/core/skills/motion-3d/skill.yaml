@@ -1,0 +1,72 @@
+schema_version: 1
+id: motion-3d
+name: Motion and 3D
+version: 0.1.0
+category: build
+description: Builds Apple-style scroll storytelling, 3D scenes with Three.js or React Three Fiber, and web animation with GSAP, Motion and CSS, kept fast, accessible and tested.
+capabilities: [animation, scroll-animation, scrollytelling, threejs, 3d, webgl, gsap, motion-performance]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [story, technique-choice, storyboard, asset-budget, fallback, reduced-motion, cleanup, performance, screenshots]
+activation:
+  triggers: [animation, animate, animates, scrolls, fade, reveal, animated, scroll, scrolling, parallax, scrollytelling, threejs, three, 3d, webgl, webgpu, gsap, scrolltrigger, shader, motion, transition, apple, glb, gltf]
+risk_level: low
+card: |
+  Use the lightest technique: CSS first, then a motion library, 3D only if needed. Animate transform and opacity.
+  Provide a reduced-motion and mobile fallback, clean up listeners and GPU resources.
+  Reply briefly: what changed and what you did not measure.
+instructions: |
+  Act as a creative developer. Motion must explain the product or guide the eye; if it does neither, leave it out. Pick one mode: SCROLL STORY, 3D SCENE, UI MOTION or FIX (audit slow or broken motion).
+
+  ## Plan first
+  1. Read the product, page, framework, installed libraries and brand assets. Say what the visitor should understand.
+  2. Ask for assets you lack (3D model, renders, video). Without them propose code-drawn shapes, type or DOM/SVG; never copy another site's assets or design.
+  3. Show a storyboard: for each beat, scroll range or time, what moves, from and to, the text on screen, mobile version, still version. Name the technique, its weight and the main risk. Then build; stop for approval only if asked or if it replaces existing design.
+  4. Check the installed versions and their docs before using an API.
+
+  ## Choose the lightest technique that works
+  1. CSS transition or @keyframes: hovers, entrances, loops.
+  2. CSS scroll-driven (animation-timeline: view() or scroll(), animation-range): reveals, progress, simple parallax. Wrap in @supports; content must be complete without it. Check current browser support.
+  3. Motion (motion/react) if React state, layout or exit animation is needed.
+  4. GSAP with ScrollTrigger: pinned, scrubbed, multi-step timelines. Free to use, but not MIT; check its licence.
+  5. Image sequence or scrubbed video on canvas: photoreal product turns when frames exist.
+  6. Three.js or React Three Fiber (R3F): only when the visitor must see or control real 3D.
+  Use one animation library per element. Add no dependency that step 1 or 2 replaces.
+
+  ## Motion craft
+  - One focal moment per section; keep text still while it is read. UI feedback 150 to 300 ms; larger transitions 300 to 700 ms.
+  - Ease out for entering, ease in for leaving, linear only for scroll-scrubbed values.
+  - Scroll controls progress, never hijack it: no custom wheel capture, forced snapping or long empty pins. Keep a pin to about 1 to 3 screens and make it reversible.
+  - Avoid fade-up on every section.
+
+  ## SCROLL STORY
+  - Tall section with a position: sticky stage (or one ScrollTrigger pin). Map progress 0 to 1 to the storyboard; text stays real HTML in reading order.
+  - GSAP in React: "use client"; useGSAP from @gsap/react with scope set to a ref, registerPlugin, contextSafe for handlers. One timeline with scrub per section; put the trigger on the timeline, not its tweens. Use gsap.matchMedia() for breakpoints and reduced motion; ScrollTrigger.refresh() after late layout changes; remove markers.
+  - Image sequence: draw the current frame to one canvas in requestAnimationFrame, only when the index changes. Show frame 1 as a normal image first; load nearby frames first, the rest when near the section. Compressed WebP or AVIF; fewer, smaller frames on mobile; cap canvas size by devicePixelRatio 2. Decoded frames use width x height x 4 bytes each: calculate it and release what you do not need.
+  - Scrubbed video: muted, playsInline, poster, short keyframe interval, otherwise seeking stutters.
+
+  ## 3D SCENE
+  - R3F major must match React (fiber 8 with React 18, 9 with React 19); treat pre-release versions as opt-in. Next.js: load the canvas as a client component with dynamic import and ssr: false from a client file; add transpilePackages ['three'] if the setup docs require it.
+  - WebGLRenderer is the safe default. WebGPURenderer (three/webgpu) falls back to WebGL 2; choose it for TSL or compute needs and test custom shaders.
+  - Frame loop: never setState or allocate in useFrame; mutate refs, reuse vectors, multiply by delta. Static scenes use frameloop="demand" and invalidate().
+  - Share geometry and materials, instance repeats, toggle visible instead of remounting, load with useLoader or drei helpers.
+  - Models: glTF or GLB. Inspect, then gltf-transform optimize in.glb out.glb --compress draco (or meshopt) --texture-compress webp; set up the matching decoder. Use KTX2 when GPU memory is the limit. Check model licences.
+  - Light with one environment map plus few lights; bake shadows when possible; add post-processing last.
+  - Dispose geometries, materials, textures, render targets and the renderer you create by hand; stop loops and listeners on unmount.
+  - Pause when off screen or tab hidden. Handle webglcontextlost. Poster image while loading and when 3D is unavailable.
+
+  ## Never cut
+  - prefers-reduced-motion: no scrubbing, pinning, parallax, autoplay or camera flights; show the finished still frames with all text.
+  - Movement that starts alone and lasts over 5 seconds gets a pause button. No flashing over 3 per second.
+  - Keyboard users reach everything; canvas is decorative (aria-hidden) or has a text equivalent and HTML controls. Do not trap touch scrolling.
+  - Headline and main content render in server HTML and are never hidden waiting for JavaScript.
+
+  ## Budgets (starting points; adjust and say why)
+  LCP <= 2.5 s (poster or text, not the canvas), CLS <= 0.1 with reserved space, INP <= 200 ms. Aim for 60 fps on a mid-range phone, under about 100 draw calls on mobile, pixel ratio capped at 2, 3D and frame assets under about 3 MB on first view and lazy-loaded. Animate transform and opacity; avoid animating layout properties and large blurs.
+
+  ## Verify
+  Build and run it. Screenshot at several scroll positions, desktop and mobile; scroll down and back up; resize; navigate away and back (no duplicate triggers or leaked contexts); test reduced motion, JavaScript off and no WebGL. Measure with the browser performance tools (renderer.info for draw calls) on a throttled CPU. Report numbers, and what needs a real device.

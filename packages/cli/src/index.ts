@@ -53,7 +53,7 @@ import { prepareCapability, capabilityLaunch } from 'aiskills-core';
 import { spawn } from 'node:child_process';
 import { prepareAgentSession, runAgentSession, buildSkillGuidance } from './session.js';
 import { evaluateGuard, isRiskyAction, isPlainRead, leakedSecrets } from './guard.js';
-import { alignCheck, loadTask, storeTask } from './align.js';
+import { alignCheck, clearLoaded, loadLoaded, loadTask, storeLoaded, storeTask } from './align.js';
 import { declaredAccess } from 'aiskills-core';
 import { homedir } from 'node:os';
 import { collectDiagnostics } from './doctor.js';
@@ -675,21 +675,30 @@ if (invokedPath && realpathSync(invokedPath) === realpathSync(modulePath)) {
 
 /** Claude Code UserPromptSubmit hook: routes the prompt and adds only matched skill text, with no extra agent turns. */
 async function promptHook(): Promise<number> {
-  let input: { prompt?: unknown; cwd?: unknown; session_id?: unknown };
+  let input: { prompt?: unknown; cwd?: unknown; session_id?: unknown; hook_event_name?: unknown };
   try {
     const chunks: Buffer[] = []; let size = 0;
     for await (const chunk of process.stdin) { size += chunk.length; if (size > 1024 * 1024) throw new Error('Hook input exceeds 1 MiB'); chunks.push(chunk as Buffer); }
     input = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch (error) { logger.error(`Invalid hook input: ${error instanceof Error ? error.message : String(error)}`); return 1; }
+  const session = typeof input.session_id === 'string' && /^[\w-]{1,128}$/.test(input.session_id) ? input.session_id : undefined;
+  // Compaction drops earlier guidance from context, so forget what this session was given.
+  if (input.hook_event_name === 'PreCompact') { if (session) await clearLoaded(typeof input.cwd === 'string' ? input.cwd : process.cwd(), session); return 0; }
   if (typeof input.prompt !== 'string' || !input.prompt.trim() || input.prompt.length > 32000) return 0;
   if (typeof input.session_id === 'string' && /^[\w-]{1,128}$/.test(input.session_id)) await storeTask(typeof input.cwd === 'string' ? input.cwd : process.cwd(), input.session_id, input.prompt).catch(() => undefined);
   const project = typeof input.cwd === 'string' ? input.cwd : process.cwd();
   const catalog = await openPackageCatalog();
   try {
     const plan = await planPackageActivation(catalog, project, input.prompt, { agent: 'claude' });
-    if (!plan.selectedPackages.length && !plan.builtinSkills.length) return 0;
-    const { guidance } = await buildSkillGuidance(catalog, plan, input.prompt, 'claude');
+    // Send each skill once per session; a card may later be upgraded to the full text.
+    const loaded = session ? await loadLoaded(project, session) : {};
+    const rank = (id: string) => plan.builtinSkills.includes(id) && plan.level === 'card' ? 1 : 2;
+    const fresh = { ...plan, builtinSkills: plan.builtinSkills.filter(id => (loaded[id] ?? 0) < rank(id)), selectedPackages: plan.selectedPackages.filter(id => (loaded[id] ?? 0) < 2) };
+    if (!fresh.selectedPackages.length && !fresh.builtinSkills.length) return 0;
+    const { guidance } = await buildSkillGuidance(catalog, fresh, input.prompt, 'claude');
     process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: `Task-selected skill guidance (AI Skills):\n${guidance.join('\n\n')}` } }));
+    // Packages can add task-specific nested guidance, so only built-ins and single-file skills are remembered.
+    if (session) await storeLoaded(project, session, { ...loaded, ...Object.fromEntries([...fresh.builtinSkills.map(id => [id, rank(id)]), ...fresh.selectedPackages.filter(id => catalog.get(id).kind === 'declarative-skill').map(id => [id, 2])]) });
     return 0;
   } catch (error) {
     // Fail open: a routing problem must not block the user's prompt; it only means no guidance this turn.

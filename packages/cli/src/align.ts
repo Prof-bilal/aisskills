@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 /** Where the UserPromptSubmit hook stores the user's task for a session, so PreToolUse can check against it. */
@@ -13,6 +13,19 @@ export async function storeTask(cwd: string, sessionId: string, task: string): P
 }
 export async function loadTask(cwd: string, sessionId: string): Promise<string | null> {
   return readFile(taskFile(cwd, sessionId), 'utf8').catch(() => null);
+}
+
+/** Which skills a session already received (1 = card, 2 = full), so the hook does not repeat them. */
+const loadedFile = (cwd: string, sessionId: string) => join(cwd, '.ai', 'tasks', `${sessionId}.skills.json`);
+export async function loadLoaded(cwd: string, sessionId: string): Promise<Record<string, number>> {
+  try { return JSON.parse(await readFile(loadedFile(cwd, sessionId), 'utf8')) as Record<string, number>; } catch { return {}; }
+}
+export async function storeLoaded(cwd: string, sessionId: string, loaded: Record<string, number>): Promise<void> {
+  await mkdir(join(cwd, '.ai', 'tasks'), { recursive: true, mode: 0o700 });
+  await writeFile(loadedFile(cwd, sessionId), JSON.stringify(loaded), { mode: 0o600 });
+}
+export async function clearLoaded(cwd: string, sessionId: string): Promise<void> {
+  await rm(loadedFile(cwd, sessionId), { force: true });
 }
 
 export type Runner = (prompt: string) => Promise<{ text: string; costUsd: number | null }>;

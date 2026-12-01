@@ -1,20 +1,14 @@
 schema_version: 1
 id: research
-name: Research
-version: 0.1.0
-description: Core foundation for evidence-backed research tasks.
+name: Research and Ideas
+version: 0.2.0
+description: Brainstorming, review, research, competitor, lead and pitch skills.
 skills:
-  - repo-explorer
-  - planner
-  - evidence-first
-  - researcher
-  - brainstorm
-  - idea-validator
-  - devil-advocate
-  - architecture-review
-  - build-vs-buy
-  - startup-validator
-  - tech-stack-selector
+  - goldfish-brainstorm
+  - goldfish-review
+  - deep-researcher
+  - competitor-researcher
+  - lead-finder
+  - shark-tank
 dependencies:
-  packs:
-    - core
+  packs: []
