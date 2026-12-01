@@ -1,4 +1,5 @@
 # Written before the routing fix and not used to tune it. Score once.
+# Three skills load only by name, so they have no natural phrases.
 skills:
   repo-onboarder: { listed: "onboard me to this repository", natural: ["how is this project structured and how do I run its tests?", "I just cloned this, where do I start reading?"] }
   style-learner: { listed: "learn how this project writes commits and PRs", natural: ["what gets rejected in this repo's pull requests?", "figure out the house style before I contribute"] }
@@ -8,7 +9,7 @@ skills:
   pr-creator: { listed: "open a pull request upstream", natural: ["I'm ready to submit this branch to the project", "draft the PR description for my change"] }
   issue-reporter: { listed: "report this bug to the project", natural: ["help me file this crash upstream", "turn these notes into a proper bug report"] }
   review-responder: { listed: "reply to the reviewer's feedback", natural: ["my PR got three comments, help me answer them", "handle the bot's findings on my pull request"] }
-  maintainer-eye: { listed: "maintainer review of my branch", natural: ["tear apart my diff before the maintainers see it", "will this PR get rejected?"] }
+  maintainer-eye: { listed: "use maintainer-eye", natural: [] }
   pr-tracker: { listed: "check on my pull requests", natural: ["any of my PRs waiting on me?", "give me the state of everything I submitted upstream"] }
   ram-investigator: { listed: "audit my memory usage", natural: ["what is eating all the RAM on this laptop?", "my desktop feels heavy, which processes hold the memory?"] }
   ram-implementer: { listed: "apply the RAM saving and measure it", natural: ["go ahead and implement the first memory fix", "try the memory change and revert it if it doesn't help"] }
@@ -16,12 +17,12 @@ skills:
   change-verifier: { listed: "verify this change", natural: ["make sure my patch really does what it says", "test my fix in the actual program, not only unit tests"] }
   system-guard: { listed: "help me change system settings safely", natural: ["I'm about to remove some packages, keep me from breaking the system", "disable this boot service carefully"] }
   trim-lab: { listed: "run a trim experiment", natural: ["measure whether reclaiming idle app memory is worth it", "compare half trim against full trim"] }
-  app-dissector: { listed: "break down this app's memory", natural: ["why is VS Code taking 800 MB?", "what makes the browser so memory hungry?"] }
+  app-dissector: { listed: "use app-dissector", natural: [] }
   launch-slimmer: { listed: "slim this app's launch settings", natural: ["which flags would make Chromium start with less memory?", "can software rendering shrink this app?"] }
   service-hunter: { listed: "find unused services", natural: ["what is running in the background that I never use?", "can I stop tracker and mongodb to free memory?"] }
   kernel-reclaim-tuner: { listed: "test swap settings", natural: ["is zstd or lz4 better for my zram?", "would zswap help on this machine?"] }
   agent-memory-auditor: { listed: "audit agent session memory", natural: ["why do my claude and codex processes use so much RAM?", "measure what the MCP gateway saves now"] }
-  work-loss-breaker: { listed: "attack my trim safety rules", natural: ["find a way the sleep service kills someone's upload", "is it possible app-sleep loses a draft?"] }
+  work-loss-breaker: { listed: "use work-loss-breaker", natural: [] }
   claim-keeper: { listed: "audit my published numbers", natural: ["does the 43% in the chart still hold?", "trace these results back to the data"] }
 ordinary:
   - "reduce memory allocations in this loop"

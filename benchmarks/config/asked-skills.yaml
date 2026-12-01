@@ -1,6 +1,7 @@
 # Natural requests for the skills that load only when asked. `listed`: the phrase advertised for the skill.
 # `natural`: other ways a user might say it, written after the rules and not used to build them.
 # `ordinary`: everyday coding requests that must not load any of these skills.
+# Three skills load only by name, so they have no natural phrases.
 skills:
   repo-onboarder: { listed: "help me understand this codebase", natural: ["I'm new to this repo, walk me through how it is laid out", "get me up to speed on this project"] }
   style-learner: { listed: "learn the contribution style of this project", natural: ["how do pull requests usually get accepted here?", "what do the maintainers of this repo expect from commits"] }
@@ -10,7 +11,7 @@ skills:
   pr-creator: { listed: "create a pull request for this change", natural: ["send this upstream as a PR", "open a PR for my branch"] }
   issue-reporter: { listed: "file a bug report for this crash", natural: ["I found a bug in omarchy, help me report it", "write up this problem for the maintainers"] }
   review-responder: { listed: "address the review comments on my PR", natural: ["greptile left comments on my pull request, handle them", "the reviewer asked for changes, what now"] }
-  maintainer-eye: { listed: "review my diff as a maintainer before I submit", natural: ["would a maintainer merge this branch?", "critique my patch like the project owner would"] }
+  maintainer-eye: { listed: "use maintainer-eye", natural: [] }
   pr-tracker: { listed: "show the status of my open PRs", natural: ["what's happening with my pull requests?", "which of my contributions need action"] }
   ram-investigator: { listed: "where is my RAM going?", natural: ["my laptop is using too much memory, find out why", "reduce RAM usage on my desktop"] }
   ram-implementer: { listed: "implement the memory optimization from the report", natural: ["apply the first RAM saving and measure it", "now make the memory change we agreed on"] }
@@ -18,12 +19,12 @@ skills:
   change-verifier: { listed: "verify my change works", natural: ["prove this fix really works in the running UI", "check that my patch behaves correctly end to end"] }
   system-guard: { listed: "safely change my system settings", natural: ["I want to disable a systemd service without breaking things", "edit my boot config carefully"] }
   trim-lab: { listed: "test trimming on VS Code", natural: ["does memory trimming actually help firefox?", "run an experiment with memory.reclaim"] }
-  app-dissector: { listed: "why does Chromium use so much RAM", natural: ["break down the memory of the Discord app", "what is inside quickshell's 135 MB"] }
+  app-dissector: { listed: "use app-dissector", natural: [] }
   launch-slimmer: { listed: "reduce memory with launch settings", natural: ["try renderer flags to make omawrite lighter", "which environment variables make this Qt app use less memory"] }
   service-hunter: { listed: "which services are using RAM", natural: ["find background daemons I don't need", "do I need localsearch and docker running all the time?"] }
   kernel-reclaim-tuner: { listed: "tune zram settings", natural: ["should I change swappiness on this machine?", "make memory pressure freezes better with kernel settings"] }
   agent-memory-auditor: { listed: "memory used by my MCP servers", natural: ["how heavy is each claude code session?", "check agent-lean is still saving memory"] }
-  work-loss-breaker: { listed: "could trimming lose work?", natural: ["try to break my idle rules", "can app-sleep ever freeze an upload?"] }
+  work-loss-breaker: { listed: "use work-loss-breaker", natural: [] }
   claim-keeper: { listed: "verify the benchmark claims", natural: ["are the numbers in my README still true?", "check every figure on the chart against raw data"] }
 ordinary:
   - "add a REST endpoint that returns paginated orders"

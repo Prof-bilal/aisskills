@@ -489,6 +489,8 @@ The built-in catalog includes:
   They read the project's own rules first and post nothing without your approval.
 - Linux memory work: `ram-investigator`, `ram-implementer`, `bench-planner` and
   `system-guard`
+- `maintainer-eye`, `app-dissector` and `work-loss-breaker` showed no clear gain
+  in benchmarks yet, so they load only when you name them
 - Memory lab: `trim-lab`, `app-dissector`, `launch-slimmer`, `service-hunter`,
   `kernel-reclaim-tuner`, `agent-memory-auditor`, `work-loss-breaker` and
   `claim-keeper`, for measured and reversible memory savings

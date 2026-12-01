@@ -323,10 +323,10 @@ export interface TaskPlan {
  */
 const ASKED_SKILLS: [string, RegExp[][]][] = [
   ["claim-keeper", [[/numbers?|figures?|\bclaims?\b|results|\d+ ?%|chart|benchmarks?/, /readme|published|chart|raw data|\bdata\b|still (true|hold)|trace|verify|audit|\bclaims?\b/]]],
-  ["work-loss-breaker", [[/\blos(e|es|ing)\b|\bkills?\b|freezes?\b|break|attack|safe(ty)?\b/, /trim\w*|sleep\w*|idle rules?|app-?sleep|unsaved|draft|upload/], [/trim(ming)? safety|idle rules/]]],
+  ["work-loss-breaker", []], // no clear gain in benchmarks yet, so only its name loads it
   ["trim-lab", [[/memory\.reclaim/], [/\btrim(s|ming)?\b|reclaim(ing)? (idle|app)/, /test|experiment|measur\w*|compare|benchmark|worth|help|improve|tune/]]],
   ["review-responder", [[/review(er)?('s)?\b|greptile|\bbot('s)?\b|requested changes/, /comments?|feedback|findings?|requested changes|asked for changes/, /respond|reply|address|handle|answer|resolve|fix|asked|left|got|what now|requested|changes/], [/comments?\b/, /my (pr|pull request)/, /answer|reply|respond|address|handle/]]],
-  ["maintainer-eye", [[/maintainer('s)?|project owner/, /review|merge|critique|tear apart|eye|before/], [/review|critique|tear apart/, /my (diff|branch|patch|pr|changes?)\b/], [/\b(pr|pull request|branch|patch|diff)\b/, /(get|be) (rejected|merged)|would .{0,40}merge/]]],
+  ["maintainer-eye", []], // no clear gain in benchmarks yet, so only its name loads it
   ["pr-tracker", [[/\bprs?\b|pull requests?|contributions|everything i submitted/, /status|state of|check on|track|waiting|need(s)? (me|action)|happening|show|list|any of/]]],
   ["pr-creator", [[/(create|open|write|draft|prepare|submit|raise|make|send)\b.{0,30}\b(\bprs?\b|pull requests?)/], [/\bsubmit\b/, /branch|my (change|fix|patch)|upstream/], [/\bsend\b.{0,30}upstream/]]],
   ["code-maintainer", [[/fix|patch|implement|contribute|work on/, /upstream|issue #?\d+|their (style|conventions)|project'?s style|(way|as) the maintainers|following .{0,20}conventions|contribute a fix/]]],
@@ -340,7 +340,7 @@ const ASKED_SKILLS: [string, RegExp[][]][] = [
   ["kernel-reclaim-tuner", [[/zram|zswap|swappiness|swap settings|kernel (memory )?settings|reclaim settings|lz4|zstd/]]],
   ["launch-slimmer", [[/launch|renderer?|rendering|flags?|environment variables?|software rendering/, /\bram\b|memory|\bmib\b|\d+ ?mb\b|lighter|shrink|slim|smaller/]]],
   ["service-hunter", [[/services?|daemons?|background|localsearch|tracker|docker|mongodb/, /unused|unnecessary|never use|don'?t need|do i need|stop|on[- ]demand|using (\bram\b|memory|\bmib\b|\d+ ?mb\b)|free memory|running/]]],
-  ["app-dissector", [[/dissect|break ?down|what is inside|why (is|does|do|are)|what makes/, /\bram\b|memory|\bmib\b|\d+ ?mb\b|dissect/]]],
+  ["app-dissector", []], // no clear gain in benchmarks yet, so only its name loads it
   ["ram-implementer", [[/apply|implement|go ahead|make the|try the/, /\bram\b|memory|\bmib\b|\d+ ?mb\b/, /optimi[sz]\w*|saving|change|fix|revert/]]],
   ["bench-planner", [[/benchmark/, /plan|design|fair\w*|how (do|should) i|what test/], [/before and after/, /test|measure|benchmark/], [/how should i measure|what test would/, /\bram\b|memory|benchmark|saves?/]]],
   ["system-guard", [[/system guard/], [/safe(ly)?|careful\w*|without breaking|from breaking|keep me from/, /system|boot|service|packages?|systemd|config/]]],
