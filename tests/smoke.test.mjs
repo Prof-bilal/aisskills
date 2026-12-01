@@ -91,8 +91,9 @@ test("SDK exposes validated constructors for extension types", () => {
 test("skill registry loads built-ins and resolves dependencies", async () => {
   const registry = await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory());
   assert.deepEqual(registry.list().map((skill) => skill.id), [
-    "api-breaker", "backend-engineer", "backend-optimizer", "database-guardian", "design-director",
-    "frontend-engineer", "incident-debugger", "motion-3d", "seo-geo-aeo"
+    "api-breaker", "backend-engineer", "backend-optimizer", "competitor-researcher", "database-guardian",
+    "deep-researcher", "design-director", "frontend-engineer", "goldfish-brainstorm", "goldfish-review",
+    "incident-debugger", "lead-finder", "motion-3d", "seo-geo-aeo", "shark-tank"
   ]);
 });
 
@@ -323,7 +324,7 @@ test("verification report supports static and adversarial check categories", () 
 
 test("pack registry loads built-ins and resolves dependencies", async () => {
   const registry = await PackRegistry.fromDirectory(getBuiltInPacksDirectory());
-  assert.deepEqual(registry.list().map((pack) => pack.id), ["fullstack", "security"]);
+  assert.deepEqual(registry.list().map((pack) => pack.id), ["fullstack", "research", "security"]);
   const skills = (await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory()));
   for (const pack of registry.list()) for (const id of pack.skills) assert.ok(skills.get(id), `${pack.id}: ${id}`);
 });
@@ -474,4 +475,31 @@ test("risky tasks get the full skill only where it measured better than the card
   assert.equal(await level("handle stripe webhook payment failures"), "full");
   assert.equal(await level("drop the legacy sessions column"), "card");
   assert.equal(await level("drop the legacy sessions column, use the full skill"), "full");
+});
+
+test("research and ideation requests load their skill in full, and look-alike code tasks do not", async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "aiskills-intent-"));
+  const saved = process.env.AI_SKILLS_HOME;
+  process.env.AI_SKILLS_HOME = path.join(root, "home");
+  const catalog = await openPackageCatalog();
+  t.after(async () => { catalog.close(); if (saved === undefined) delete process.env.AI_SKILLS_HOME; else process.env.AI_SKILLS_HOME = saved; await fs.rm(root, { recursive: true, force: true }); });
+  for (const [task, skill] of [
+    ["brainstorm ideas for a habit tracking app", "goldfish-brainstorm"],
+    ["goldfish review of docs/plan.md", "goldfish-review"],
+    ["stress test my launch plan", "goldfish-review"],
+    ["research whether small teams pay for changelog tools", "deep-researcher"],
+    ["do a competitor analysis for our CLI", "competitor-researcher"],
+    ["who are our main competitors?", "competitor-researcher"],
+    ["find 20 leads for dental clinics in Leeds", "lead-finder"],
+    ["put my startup idea in the shark tank", "shark-tank"],
+    ["validate my startup idea: dog walking marketplace", "shark-tank"]
+  ]) {
+    const plan = await planPackageActivation(catalog, root, task);
+    assert.deepEqual([plan.level, plan.builtinSkills], ["full", [skill]], task);
+  }
+  const intents = ["competitor-researcher", "deep-researcher", "goldfish-brainstorm", "goldfish-review", "lead-finder", "shark-tank"];
+  for (const task of ["fix the memory leak in the server", "this leads to a crash in the parser", "add a search box to the products page",
+    "review the new REST endpoint for auth", "rename the research variable", "what does the parse function return",
+    "brainstorm names, no skills"])
+    assert.ok(!(await planPackageActivation(catalog, root, task)).builtinSkills.some((id) => intents.includes(id)), task);
 });

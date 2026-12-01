@@ -363,6 +363,12 @@ export function analyzeTask(task: string): TaskAnalysis {
   if (/(charg|refund|payment|payout|billing|billed|checkout|transfer|credits|subscription)/.test(normalized)) capabilities.add("money");
   if (/(delete|drop|truncate|purge|backfill|migrat|remove all)/.test(normalized) && /(table|column|record|row|account|user|data|event|session|invoice)/.test(normalized)) capabilities.add("database");
   if (/(address|phone number|personal data|\bpii\b|date of birth|other (people|users?)\b|another user|anonymous|file uploads?)/.test(normalized)) capabilities.add("personal-data");
+  if (/((find|get|build|scrape|collect|make)\b.{0,40}\b(leads|prospects)\b|lead (list|finder|generation|scrap\w*)|prospect list)/.test(normalized)) capabilities.add("leads");
+  if (/(competitor (research|analysis)|competitive (analysis|intel\w*|landscape|research)|(research|analy[sz]e|compare|find|who are).{0,30}\bcompetitors?\b)/.test(normalized)) capabilities.add("competitors");
+  if (/(shark ?tank|\bsharks\b|investor panel|(pitch|validate) (my|this|our|a) (\w+ )?(idea|startup|business)|would (you|investors?) invest)/.test(normalized)) capabilities.add("pitch");
+  if (/(goldfish review|(review|critique|stress.?test|poke holes in|red.?team|premortem)\b.{0,20}\b(plan|proposal|design doc\w*|spec|prd|strategy|document|roadmap|pitch deck)\b)/.test(normalized)) capabilities.add("doc-review");
+  if (/(brainstorm|\bideate\b|(give me|come up with|generate) (\w+ )?ideas)/.test(normalized)) capabilities.add("brainstorm");
+  if (/(deep research|literature review|^research\b|(please |can you |help me )research\b|do (some )?research|research (the|whether|how|why|what))/.test(normalized)) capabilities.add("deep-research");
   if (claimsToVerify.length) capabilities.add("claim-verification");
 
   return {
@@ -410,6 +416,8 @@ export function routeSkills(analysis: TaskAnalysis, availableSkillIds: string[])
     if (available.has(id) && !selected.includes(id)) selected.push(id);
   };
 
+  const intents: [string, string][] = [["leads", "lead-finder"], ["competitors", "competitor-researcher"], ["pitch", "shark-tank"], ["doc-review", "goldfish-review"], ["brainstorm", "goldfish-brainstorm"], ["deep-research", "deep-researcher"]];
+  for (const [capability, skill] of intents) if (analysis.capabilities.includes(capability)) add(skill);
   const capabilityRoutes: Record<string, string[]> = {
     authentication: ["backend-engineer"],
     authorization: ["backend-engineer"],
@@ -768,6 +776,8 @@ export interface SkillManifest {
   card?: string;
   /** Benchmarks showed the card matches the full text for this skill, so risky tasks get the card too. */
   card_is_enough?: boolean;
+  /** Loaded in full, alone, whenever the task asks for it, whatever the task's size. */
+  intent?: boolean;
   /** Benchmarks showed no gain, so it loads only when the task names it or asks for the full skill. */
   on_request?: boolean;
   schema_version: number;

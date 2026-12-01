@@ -483,9 +483,15 @@ The built-in catalog includes:
   tests) and `incident-debugger` (evidence-backed root causes)
 - Frontend and design: `frontend-engineer`, `design-director`, `motion-3d` and
   `seo-geo-aeo`
+- Research and ideas: `goldfish-brainstorm`, `goldfish-review` (fresh reviewers
+  that never saw your chat), `deep-researcher`, `competitor-researcher`,
+  `lead-finder` and `shark-tank`. They load in full when you ask for that kind of
+  work and use web search by default; Firecrawl or similar tools are used if
+  connected. The fresh-reviewer idea comes from Google's
+  [Elephant-Goldfish Model](https://github.com/google/elephant-goldfish-model).
 
 Skill packs in `packages/core/packs` reference these skill IDs without copying
-their definitions: `fullstack` and `security`.
+their definitions: `fullstack`, `research` and `security`.
 
 ## Package layout
 

@@ -262,7 +262,7 @@ export async function planPackageActivation(catalog:PackageCatalog, project:stri
   // Built-ins: nothing for small tasks, otherwise one specialist; a full task may take a second that clearly matches.
   let level=skillLevel(task);
   const words=new Set(task.toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>2));
-  let ranked=level==='none'?[]:routeSkills(analyzeTask(task),compatible).map(id=>{const m=builtins.get(id);const terms=new Set([...(m?.capabilities??[]),...(m?.activation?.triggers??[]),id.replace(/-/g,' ')].join(' ').toLowerCase().split(/[^a-z0-9]+/));return {id,score:[...terms].filter(t=>words.has(t)).length};}).filter(x=>level==='full'||x.score>0);
+  let ranked=level==='none'?[]:routeSkills(analyzeTask(task),compatible).filter(id=>!builtins.get(id)?.intent).map(id=>{const m=builtins.get(id);const terms=new Set([...(m?.capabilities??[]),...(m?.activation?.triggers??[]),id.replace(/-/g,' ')].join(' ').toLowerCase().split(/[^a-z0-9]+/));return {id,score:[...terms].filter(t=>words.has(t)).length};}).filter(x=>level==='full'||x.score>0);
   // The generic backend skill is dropped when a specialist matched.
   if(ranked.some(x=>SPECIALISTS.includes(x.id)))ranked=ranked.filter(x=>x.id!=='backend-engineer');
   const order=(id:string)=>{const i=SPECIALISTS.indexOf(id);return i<0||i>2?3:i;};
@@ -275,6 +275,9 @@ export async function planPackageActivation(catalog:PackageCatalog, project:stri
   // A risky task that names no area still gets the general backend checks.
   if(level==='full'&&!held&&!specific.length&&compatible.includes('backend-engineer'))specific.push('backend-engineer');
   if(level==='full'&&!asksForFullSkill(task)&&specific.length&&specific.every(id=>builtins.get(id)?.card_is_enough))level='card';
+  // A request for research, ideas or a review wins over the size rules; only "no skills" stops it.
+  const intent=/\b(no|without|skip)( the| any)? skills?\b/i.test(task)?undefined:routeSkills(analyzeTask(task),compatible).find(id=>builtins.get(id)?.intent);
+  if(intent){level='full';specific.splice(0,specific.length,intent);}
   const builtinSkills=!useBuiltins?[]:[...new Set([...decision.selected.filter(id=>!!builtins.get(id)),...specific])];
   const added=builtinSkills.reduce((sum,id)=>{const m=builtins.get(id)!;return sum+Math.ceil(((level==='card'?m.card:undefined)??m.instructions??'').length/4);},0)-builtinSkills.filter(id=>decision.selected.includes(id)).reduce((sum,id)=>sum+Math.ceil((builtins.get(id)!.instructions??'').length/4),0);
   const result={task,selectedPackages:decision.selected.filter(id=>!builtins.get(id)),builtinSkills,level,reasons:decision.reasons,excluded:decision.excluded,estimatedContextTokens:decision.estimatedTokens+added,baselineContextTokens:decision.baselineTokens};
