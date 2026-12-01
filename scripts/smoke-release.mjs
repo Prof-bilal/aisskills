@@ -23,7 +23,7 @@ await run(['add',source,'--yes']);await run(['skills','enable','release-widgets'
 assert.match(await run(['plan','review widgets']),/release-widgets/);
 const lock=JSON.parse(await readFile(join(project,'aiskills.lock'),'utf8'));assert.equal(lock.schema_version,2);
 const client=new Client({name:'release-smoke',version:'1'});
-const transport=new StdioClientTransport({command:process.execPath,args:[cli,'mcp'],cwd:project,env});
+const transport=new StdioClientTransport({command:process.execPath,args:[cli,'mcp','--full'],cwd:project,env});
 try {await client.connect(transport);const discovered=await client.callTool({name:'discover_capabilities',arguments:{task:'review widgets'}});assert.deepEqual(JSON.parse(discovered.content[0].text).selectedPackages,['release-widgets']);const loaded=await client.callTool({name:'load_skill',arguments:{id:'release-widgets'}});assert.match(loaded.content[0].text,/Release instruction sentinel/);} finally {await client.close();}
 await run(['skills','disable','release-widgets']);await run(['skills','remove','release-widgets']);
 console.log('PASS: packed CLI, SQLite imports, project lockfile, routing, MCP discovery/load, disable and removal');
