@@ -336,7 +336,8 @@ export function analyzeTask(task: string): TaskAnalysis {
   if (/(secret|credential|api key|password)/.test(normalized)) capabilities.add("secrets");
   if (/(validate|validation|sanitize|parser|injection)/.test(normalized)) capabilities.add("input-validation");
   if (/(prompt injection|untrusted instruction|jailbreak)/.test(normalized)) capabilities.add("prompt-injection");
-  if (/(screenshot|ui|interface|frontend|page|responsive|visual|accessibility)/.test(normalized)) capabilities.add("frontend");
+  if (/(screenshot|ui|interface|frontend|page|responsive|visual|accessibility|\bseo\b|web vitals|hydration)/.test(normalized)) capabilities.add("frontend");
+  if (/(landing page|redesign|dashboard|onboarding|signup (form|page|screen)|design system|design\.md|polish|competitor.*page|\bui\b|\bux\b|layout|mockup|typography|\btheme\b|colou?r (palette|scheme))/.test(normalized)) capabilities.add("design");
   if (/(api|backend|server|service|endpoint)/.test(normalized)) capabilities.add("backend");
   if (/(api|endpoint|http|graphql|route)/.test(normalized)) capabilities.add("api-security");
   if (/(database|schema|sql|mongo|postgres|query|migration)/.test(normalized)) capabilities.add("database");
@@ -384,6 +385,7 @@ export function routeSkills(analysis: TaskAnalysis, availableSkillIds: string[])
     "api-security": ["api-security"],
     "prompt-injection": ["prompt-injection-review"],
     "frontend": ["frontend-engineer", "ui-designer"],
+    design: ["design-director"],
     "backend": ["backend-engineer", "fullstack-engineer"],
     "database": ["database-architect"],
     "dependency-security": ["dependency-security"],
