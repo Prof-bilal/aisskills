@@ -2,20 +2,16 @@ schema_version: 1
 id: fullstack
 name: Full Stack
 version: 0.1.0
-description: Core engineering skills for full-stack project work.
+description: Backend, frontend and design skills for full-stack project work.
 skills:
-  - repo-explorer
-  - planner
-  - orchestrator
-  - evidence-first
-  - simplify
-  - completion-checker
   - backend-engineer
+  - database-guardian
+  - backend-optimizer
+  - incident-debugger
+  - api-breaker
   - frontend-engineer
-  - fullstack-engineer
-  - database-architect
-  - ui-designer
-  - browser-reference
+  - design-director
+  - motion-3d
+  - seo-geo-aeo
 dependencies:
-  packs:
-    - core
+  packs: []

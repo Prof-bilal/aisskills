@@ -101,7 +101,7 @@ export function createMcpServer(runtime: CoreRuntime, listAgents: () => Promise<
             const plan=await planPackageActivation(catalog,runtime.options.projectRoot,args.task,{agent:options.agent});
             // One call replaces discover + load: routing already enforces the token budget, and user text arrives wrapped as untrusted data.
             const {guidance}=await buildSkillGuidance(catalog,plan,args.task,options.agent??'claude');
-            data={selected:[...plan.builtinSkills,...plan.selectedPackages],instructions:guidance.join('\n\n')};
+            data={selected:[...plan.builtinSkills,...plan.selectedPackages],level:plan.level,instructions:guidance.join('\n\n')};
           } finally {catalog.close();} break;
         }
         case 'discover_capabilities': {
@@ -118,7 +118,7 @@ export function createMcpServer(runtime: CoreRuntime, listAgents: () => Promise<
           const catalog=await openPackageCatalog();
           try {
             const builtin=(await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory())).get(args.id);
-            if(builtin){data={id:args.id,instructions:builtin,source:'built-in'};break;}
+            if(builtin){data={id:args.id,instructions:builtin.instructions??builtin.description,source:'built-in'};break;}
             const p=(await catalog.active(runtime.options.projectRoot)).find(p=>p.id===args.id);
             if(!p) throw new Error('Skill is not approved and enabled in this project');
             if(options.agent&&p.manifest.compatible_agents.length&&!p.manifest.compatible_agents.includes(options.agent))throw new Error('Skill is incompatible with the session agent');

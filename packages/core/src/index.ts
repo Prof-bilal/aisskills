@@ -336,8 +336,10 @@ export function analyzeTask(task: string): TaskAnalysis {
   if (/(secret|credential|api key|password)/.test(normalized)) capabilities.add("secrets");
   if (/(validate|validation|sanitize|parser|injection)/.test(normalized)) capabilities.add("input-validation");
   if (/(prompt injection|untrusted instruction|jailbreak)/.test(normalized)) capabilities.add("prompt-injection");
-  if (/(screenshot|ui|interface|frontend|page|responsive|visual|accessibility|\bseo\b|web vitals|hydration)/.test(normalized)) capabilities.add("frontend");
+  if (/(screenshot|\bui\b|interface|frontend|page|responsive|visual|accessibility|web vitals|hydration)/.test(normalized)) capabilities.add("frontend");
   if (/(landing page|redesign|dashboard|onboarding|signup (form|page|screen)|design system|design\.md|polish|competitor.*page|\bui\b|\bux\b|layout|mockup|typography|\btheme\b|colou?r (palette|scheme))/.test(normalized)) capabilities.add("design");
+  if (/(\bseo\b|\bgeo\b|\baeo\b|search (ranking|visibility|engine)|rank(ing)? (on|in|higher)|ai (search|answers|overviews)|chatgpt|perplexity|keyword research|sitemap|robots\.txt|llms\.txt|meta description|structured data|backlink)/.test(normalized)) capabilities.add("seo");
+  if (/(animat|parallax|scrollytelling|scroll[ -]?(story|driven|trigger|effect|reveal|scrub)|three\.?js|\b3d\b|webgl|webgpu|react three fiber|\bgsap\b|\bshader|apple[ -]style|\.gl(b|tf)\b)/.test(normalized)) capabilities.add("motion");
   if (/(api|backend|server|service|endpoint)/.test(normalized)) capabilities.add("backend");
   if (/(api|endpoint|http|graphql|route)/.test(normalized)) capabilities.add("api-security");
   if (/(database|schema|sql|mongo|postgres|query|migration)/.test(normalized)) capabilities.add("database");
@@ -355,6 +357,12 @@ export function analyzeTask(task: string): TaskAnalysis {
   if (/(test|qa|quality|regression|integration)/.test(normalized)) capabilities.add("qa");
   if (/(code review|review this change|pull request)/.test(normalized)) capabilities.add("code-review");
   if (/(requirement|acceptance criteria|specification)/.test(normalized)) capabilities.add("requirements");
+  if (/(slow (api|endpoint|server|backend|request|quer)|(api|endpoint|server|backend|request|quer(y|ies)).*(is |are )?(slow|latency)|latency|throughput|bottleneck|memory leak|load test|too slow|make (it|this) faster)/.test(normalized)) capabilities.add("backend-performance");
+  if (/(pen ?test|security (review|audit|check|issue|hole|problem)|(review|audit|check).*\bsecurity\b|\bidor\b|\bbola\b|\bssrf\b|exploit|vulnerabilit|(attack|break into) (the |my |our )?(api|endpoint|backend|server))/.test(normalized)) capabilities.add("api-attack");
+  if (/(incident|outage|root cause|post-?mortem|in production|production (bug|error|crash|issue)|\b50[023]\b)/.test(normalized)) capabilities.add("incident");
+  if (/(charg|refund|payment|payout|billing|billed|checkout|transfer|credits|subscription)/.test(normalized)) capabilities.add("money");
+  if (/(delete|drop|truncate|purge|backfill|migrat|remove all)/.test(normalized) && /(table|column|record|row|account|user|data|event|session|invoice)/.test(normalized)) capabilities.add("database");
+  if (/(address|phone number|personal data|\bpii\b|date of birth|other (people|users?)\b|another user|anonymous|file uploads?)/.test(normalized)) capabilities.add("personal-data");
   if (claimsToVerify.length) capabilities.add("claim-verification");
 
   return {
@@ -366,47 +374,61 @@ export function analyzeTask(task: string): TaskAnalysis {
   };
 }
 
+export type SkillLevel = "none" | "card" | "full";
+
+/**
+ * How much skill text a task is worth, decided from its words so it costs no model call.
+ * shortcut: word rules misread vague prompts ("fix it"); the user can say "no skills" or "use the full skill".
+ */
+export const asksForFullSkill = (task: string): boolean => /\b(use|load|with)( the)? full skills?\b/i.test(task);
+
+export function skillLevel(task: string): SkillLevel {
+  const text = task.trim().toLowerCase();
+  if (/\b(no|without|skip)( the| any)? skills?\b/.test(text)) return "none";
+  if (asksForFullSkill(text)) return "full";
+  const short = text.length <= 200;
+  const destructive = /\b(delete|drop|truncate|purge|wipe|migrat\w*|backfill|remove all)\b/.test(text);
+  // Edits that cannot change behaviour stay cheap even when they mention a risky area.
+  if (short && !destructive && /\b(typos?|comments?|docstring|readme|docs|whitespace|prettier|lint|imports?|spelling|wording|reword|capitali[sz]e|copyright)\b/.test(text)) return "none";
+  if (destructive || /(charg|refund|payment|payout|billing|billed|checkout|transfer|credits|subscription|stripe)/.test(text)
+    || /(\bauth|(?<!console )\blog ?in\b|sign ?in\b|password|permission|\broles?\b|\badmins?\b|two.factor|\b2fa\b|\btokens?\b|credential|secret|api key|leak)/.test(text)
+    || /(security|vulnerab|\bidor\b|inject|\bxss\b|\bcsrf\b|\bssrf\b|exploit)/.test(text)
+    || /(rename.*\b(column|table)\b|schema change|personal data|\bpii\b|address|phone number)/.test(text)
+    || /(other (people|users?)\b|another user|anonymous|file uploads?)/.test(text)
+    || /(production|outage|incident|post-?mortem|\b50[023]\b|site is down|data loss)/.test(text)) return "full";
+  if (text.length > 600 || /from scratch/.test(text)) return "full";
+  if (short && /^(what|why|how|where|which|explain|show|list|describe|translate|hi|hello|thanks)\b/.test(text)) return "none";
+  // Making something new is more than a tweak, even when it mentions a colour or label.
+  if (short && !/^(write|create|build|design|implement)\b/.test(text) && /\b(rename|padding|margin|colou?r|font|align|spinner|console log|print|log statement|format|tidy|bump|version number|label|icon)\b/.test(text)) return "none";
+  return "card";
+}
+
 export function routeSkills(analysis: TaskAnalysis, availableSkillIds: string[]): string[] {
   const available = new Set(availableSkillIds);
   const selected: string[] = [];
   const add = (id: string) => {
     if (available.has(id) && !selected.includes(id)) selected.push(id);
   };
-  add("repo-explorer");
-  add("planner");
-  if (analysis.claimsToVerify.length || analysis.capabilities.includes("claim-verification") || analysis.capabilities.includes("security-review")) add("evidence-first");
 
   const capabilityRoutes: Record<string, string[]> = {
-    "security-review": ["security-reviewer", "threat-model"],
-    authentication: ["auth-security"],
-    authorization: ["authorization-security"],
-    secrets: ["secrets-review"],
-    "input-validation": ["input-validation"],
-    "api-security": ["api-security"],
-    "prompt-injection": ["prompt-injection-review"],
-    "frontend": ["frontend-engineer", "ui-designer"],
+    authentication: ["backend-engineer"],
+    authorization: ["backend-engineer"],
+    secrets: ["backend-engineer"],
+    "input-validation": ["backend-engineer"],
+    "api-security": ["backend-engineer"],
+    backend: ["backend-engineer"],
+    database: ["database-guardian"],
+    "backend-performance": ["backend-optimizer"],
+    "api-attack": ["api-breaker"],
+    incident: ["incident-debugger"],
+    money: ["backend-engineer"],
+    "personal-data": ["backend-engineer"],
+    frontend: ["frontend-engineer"],
     design: ["design-director"],
-    "backend": ["backend-engineer", "fullstack-engineer"],
-    "database": ["database-architect"],
-    "dependency-security": ["dependency-security"],
-    "agent-security": ["agent-security"],
-    supabase: ["supabase-engineer"],
-    firebase: ["firebase-engineer"],
-    clerk: ["clerk-engineer"],
-    payments: ["payments-engineer"],
-    "browser-reference": ["browser-reference"],
-    research: ["researcher"],
-    ideation: ["brainstorm"],
-    "product-thinking": ["product-engineer", "idea-validator", "feature-prioritizer"],
-    architecture: ["architecture-review", "tech-stack-selector"],
-    qa: ["qa-engineer", "regression-checker", "integration-verifier"],
-    "code-review": ["code-reviewer"],
-    requirements: ["requirements-checker"]
+    motion: ["motion-3d"],
+    seo: ["seo-geo-aeo"]
   };
   for (const capability of analysis.capabilities) for (const skill of capabilityRoutes[capability] ?? []) add(skill);
-  if (analysis.kind === "bug-fix") add("simplify");
-  if (analysis.kind === "feature" && analysis.capabilities.includes("frontend") && analysis.capabilities.includes("backend")) add("fullstack-engineer");
-  if (analysis.kind !== "research") add("completion-checker");
   return selected;
 }
 
@@ -742,6 +764,12 @@ export type SkillRiskLevel = "low" | "medium" | "high";
 
 export interface SkillManifest {
   instructions?: string;
+  /** Short checklist delivered for ordinary tasks instead of the full instructions. */
+  card?: string;
+  /** Benchmarks showed the card matches the full text for this skill, so risky tasks get the card too. */
+  card_is_enough?: boolean;
+  /** Benchmarks showed no gain, so it loads only when the task names it or asks for the full skill. */
+  on_request?: boolean;
   schema_version: number;
   id: string;
   name: string;

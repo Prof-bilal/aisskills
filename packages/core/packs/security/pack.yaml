@@ -2,20 +2,8 @@ schema_version: 1
 id: security
 name: Security
 version: 0.1.0
-description: Evidence-first foundation for security review workflows.
+description: Security testing of your own API, with findings proven by local tests.
 skills:
-  - repo-explorer
-  - evidence-first
-  - security-reviewer
-  - auth-security
-  - authorization-security
-  - input-validation
-  - api-security
-  - dependency-security
-  - secrets-review
-  - agent-security
-  - prompt-injection-review
-  - threat-model
+  - api-breaker
 dependencies:
-  packs:
-    - core
+  packs: []

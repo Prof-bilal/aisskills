@@ -1,0 +1,28 @@
+# Held-out prompts: written before the level rules and not used to tune them. Report the score once.
+- { task: "add a docstring to the retry helper", level: none }
+- { task: "what is the difference between these two hooks", level: none }
+- { task: "change the footer copyright year", level: none }
+- { task: "align the icons in the sidebar", level: none }
+- { task: "rename getUser to fetchUser", level: none }
+- { task: "print the response body for debugging", level: none }
+- { task: "where is the config loaded", level: none }
+- { task: "tidy up the whitespace in styles.css", level: none }
+- { task: "capitalize the labels on the signup form", level: none }
+- { task: "list the files in the api folder", level: none }
+- { task: "add sorting to the invoices table in the UI", level: card }
+- { task: "create a GraphQL resolver for product reviews", level: card }
+- { task: "our report page takes ten seconds to load", level: card }
+- { task: "add dark mode to the settings screen", level: card }
+- { task: "write an endpoint to export tasks as CSV", level: card }
+- { task: "add a many-to-many relation between students and courses", level: card }
+- { task: "the search results flicker when typing", level: card }
+- { task: "remove all inactive accounts from the database", level: full }
+- { task: "customers were billed twice last night", level: full }
+- { task: "let users change their email address and verify it", level: full }
+- { task: "issue partial refunds from the admin panel", level: full }
+- { task: "a user can see other people's invoices", level: full }
+- { task: "truncate the events table", level: full }
+- { task: "add two factor authentication", level: full }
+- { task: "the site is down and users get 502", level: full }
+- { task: "move payments from the old provider to the new one", level: full }
+- { task: "accept file uploads from anonymous visitors", level: full }

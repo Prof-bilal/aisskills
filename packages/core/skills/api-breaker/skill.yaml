@@ -1,0 +1,32 @@
+schema_version: 1
+id: api-breaker
+name: API Breaker
+version: 0.2.0
+category: security
+description: Attacks your own API with local tests, reports only proven flaws and fixes each one with a test that fails before and passes after.
+capabilities: [api-security-testing, authorization-testing, abuse-cases, injection, exploit-tests, hardening]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [scope, inventory, attack-matrix, exploit-test, fix, retest, coverage-report]
+activation:
+  triggers: [attack, break, pentest, vulnerability, vulnerabilities, exploit, bola, idor, injection, ssrf, abuse, harden, owasp, authorization, auth, security]
+risk_level: medium
+card_is_enough: true
+card: |
+  Only test code the user may test, locally. Check each operation for: other users' objects, admin actions, writable fields like owner or role, injection, missing limits.
+  Fix at the shared layer and prove allowed users still work with a test. Reply briefly: proven findings only, and what you did not cover.
+instructions: |
+  Defensive testing of code the user may test, locally with fake data. Check every operation, then fix at the shared layer.
+  1. Another user's object cannot be read, changed or deleted, including by nested or bulk IDs.
+  2. Admin actions require the admin role on the server.
+  3. Callers cannot write fields such as id, owner, role or price; responses hide fields they should not see.
+  4. Input cannot inject SQL, commands, paths or internal URLs; size, page and rate are limited.
+  5. Legitimate users can still do everything they could before.
+  Report only flaws you proved with a test.
+
+  Before replying, go through the list again against your code, write a quick test for each item that applies, run it and fix what fails.
+  Reply briefly: one line per item as done, not applicable or not done, then assumptions and open risks. No long explanation.

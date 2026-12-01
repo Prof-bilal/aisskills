@@ -1,7 +1,9 @@
 {
   "name": "@prof-bilal/aiskills",
   "version": "0.2.0-beta.2",
-  "description": "Local-first AI Skills Platform CLI",
+  "description": "Agent skill manager CLI: picks the right skills for each task in Claude Code, Codex, OpenCode and Gemini CLI",
+  "keywords": ["agent-skills", "claude-code", "claude-code-skills", "codex", "opencode", "gemini-cli", "skill-manager", "skill-md", "mcp", "ai-agents", "cli"],
+  "homepage": "https://aisskills.vercel.app",
   "type": "module",
   "license": "MIT",
   "engines": { "node": ">=20" },

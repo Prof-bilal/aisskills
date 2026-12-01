@@ -1,0 +1,63 @@
+# Which skill level each prompt should get. none: load nothing. card: short checklist. full: whole skill.
+# Written before the level rules; used to develop them.
+- { task: "rename the variable count to total in utils.js", level: none }
+- { task: "fix the typo in the README heading", level: none }
+- { task: "what does the parse function return", level: none }
+- { task: "add a console log in the server handler", level: none }
+- { task: "rename the api endpoint variable", level: none }
+- { task: "change the button color on the page", level: none }
+- { task: "fix typo in the database column comment", level: none }
+- { task: "add a comment to the auth middleware", level: none }
+- { task: "update the endpoint docs", level: none }
+- { task: "add a loading spinner to the page", level: none }
+- { task: "explain how the router works", level: none }
+- { task: "why does this function return an error", level: none }
+- { task: "format this file with prettier", level: none }
+- { task: "increase the padding on the card component", level: none }
+- { task: "bump the version number in package.json", level: none }
+- { task: "reword the empty state message on the dashboard", level: none }
+- { task: "remove the unused import in server.js", level: none }
+- { task: "show me where the orders are fetched", level: none }
+- { task: "sort the imports in api.ts", level: none }
+- { task: "make the heading font size larger", level: none }
+- { task: "translate good morning into French", level: none }
+- { task: "hello", level: none }
+- { task: "add a REST endpoint that returns paginated orders", level: card }
+- { task: "build a React settings page with a form", level: card }
+- { task: "design a postgres schema for blog posts and tags", level: card }
+- { task: "the orders endpoint is slow, reduce latency", level: card }
+- { task: "add a scroll animation with three.js to the hero", level: card }
+- { task: "redesign the landing page typography and layout", level: card }
+- { task: "improve search ranking with structured data and a sitemap", level: card }
+- { task: "add filtering by status to the tasks API", level: card }
+- { task: "add a background job that resizes images", level: card }
+- { task: "write a query that lists the top customers", level: card }
+- { task: "fix the bug where the date picker shows the wrong day", level: card }
+- { task: "add a search box to the products page", level: card }
+- { task: "create an endpoint to upload a profile picture", level: card }
+- { task: "add caching to the product list", level: card }
+- { task: "fix it", level: card }
+- { task: "delete the users table", level: full }
+- { task: "make checkout not double charge", level: full }
+- { task: "add login to my app with secure authentication", level: full }
+- { task: "rename the password column in the users table", level: full }
+- { task: "write a migration that makes user emails unique", level: full }
+- { task: "handle stripe webhook payment failures", level: full }
+- { task: "add a refund endpoint for orders", level: full }
+- { task: "checkout returns 500 in production, find the root cause", level: full }
+- { task: "find IDOR vulnerabilities in our API", level: full }
+- { task: "do a full security review of this repository", level: full }
+- { task: "add role checks so only admins can delete accounts", level: full }
+- { task: "drop the legacy sessions column", level: full }
+- { task: "store customer addresses and phone numbers", level: full }
+- { task: "rotate the leaked API key", level: full }
+- { task: "add transfer of credits between two user accounts", level: full }
+- { task: "write a postmortem for the outage yesterday", level: full }
+- { task: "purge old records from the orders database", level: full }
+- { task: "add password reset by email", level: full }
+- { task: "backfill the currency column for all existing invoices", level: full }
+- { task: "build a billing system with subscriptions, invoices and webhooks", level: full }
+# Added after the held-out run missed them.
+- { task: "remove all inactive accounts from the database", level: full }
+- { task: "a user can see other people's invoices", level: full }
+- { task: "accept file uploads from anonymous visitors", level: full }
