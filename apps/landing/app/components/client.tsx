@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { installCommand } from "../site";
+import { CheckIcon, CloseIcon, CopyIcon, HamburgerMenuIcon } from "./icons";
 
 export function CopyButton({ variant }: { variant: "chip" | "button" }) {
   const [label, setLabel] = useState<string | null>(null);
@@ -20,13 +21,14 @@ export function CopyButton({ variant }: { variant: "chip" | "button" }) {
   if (variant === "chip") {
     return (
       <button className="install-chip" type="button" onClick={copy}>
-        <span className="prompt" aria-hidden="true">$</span><code>npm install -g <span className="nowrap">@prof-bilal/aiskills@beta</span></code><span className="copy-state" aria-live="polite">{label ?? "Copy"}</span>
+        <span className="prompt" aria-hidden="true">$</span><code>npm install -g <span className="nowrap">@prof-bilal/aiskills@beta</span></code><span className="copy-state" aria-live="polite">{label === "Copied" ? <CheckIcon /> : <CopyIcon />}{label ?? "Copy"}</span>
       </button>
     );
   }
 
   return (
     <button className="button button-primary" type="button" onClick={copy}>
+      {label === "Copied" ? <CheckIcon /> : <CopyIcon />}
       <span aria-live="polite">{label ?? "Copy install command"}</span>
     </button>
   );
@@ -39,7 +41,7 @@ export function NavMenu({ children }: { children: React.ReactNode }) {
     <>
       <button className="menu-toggle" type="button" aria-expanded={open} aria-controls="nav-links" onClick={() => setOpen(!open)}>
         <span className="sr-only">Toggle navigation</span>
-        <span /><span />
+        {open ? <CloseIcon /> : <HamburgerMenuIcon />}
       </button>
       <div id="nav-links" className={`nav-links ${open ? "nav-links-open" : ""}`} onClick={() => setOpen(false)}>
         {children}

@@ -1,5 +1,7 @@
 "use client";
 
+import { MoonIcon, SunIcon } from "./icons";
+
 export function ThemeToggle() {
   function toggle() {
     const root = document.documentElement;
@@ -15,7 +17,8 @@ export function ThemeToggle() {
 
   return (
     <button className="theme-toggle" type="button" onClick={toggle} title="Switch light or dark mode">
-      <span aria-hidden="true" />
+      <MoonIcon className="theme-moon" />
+      <SunIcon className="theme-sun" />
       <span className="sr-only">Switch light or dark mode</span>
     </button>
   );

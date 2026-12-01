@@ -1,4 +1,5 @@
 import { CopyButton, NavMenu, NpmDownloads } from "./components/client";
+import { ArrowRightUpIcon, AddIcon, ArrowUpIcon, ShieldCheckIcon } from "./components/icons";
 import { ThemeToggle } from "./components/theme-toggle";
 import { SkillPicker } from "./components/skill-picker";
 import { installCommand, site } from "./site";
@@ -36,10 +37,6 @@ const jsonLd = {
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
 };
 
-function Arrow() {
-  return <span aria-hidden="true">↗</span>;
-}
-
 function Brand() {
   return (
     <a className="brand" href="#top" aria-label="AI Skills home">
@@ -61,7 +58,7 @@ export default function Home() {
           <a href="#how">How it works</a>
           <a href="#results">Results</a>
           <a href="#faq">FAQ</a>
-          <a href={github} target="_blank" rel="noreferrer">GitHub <Arrow /></a>
+          <a href={github} target="_blank" rel="noreferrer">GitHub <ArrowRightUpIcon /></a>
           <a className="nav-cta" href="#how">Install</a>
         </NavMenu>
         <ThemeToggle />
@@ -140,7 +137,7 @@ export default function Home() {
 
         <section className="section shell" aria-labelledby="safety-title">
           <div className="safety">
-            <h2 id="safety-title">Your files and safety</h2>
+            <h2 id="safety-title"><ShieldCheckIcon className="heading-icon" />Your files and safety</h2>
             <ul>
               <li>Setup saves settings in your user config folder and in <code>.ai/config.json</code>. Enabling a skill records it in <code>aiskills.lock</code>.</li>
               <li><code>install</code> downloads from GitHub. A downloaded skill stays off until you approve and enable it.</li>
@@ -157,7 +154,7 @@ export default function Home() {
           <div className="faq-list">
             {faqs.map((item) => (
               <details className="faq-item" key={item.q}>
-                <summary>{item.q}</summary>
+                <summary>{item.q}<AddIcon /></summary>
                 <p>{item.a}</p>
               </details>
             ))}
@@ -167,11 +164,11 @@ export default function Home() {
         <section className="final-cta shell">
           <h2>Give your agent the right skill</h2>
           <p>Free, open source, and runs on your machine.</p>
-          <div className="hero-actions"><CopyButton variant="button" /><a className="button button-quiet" href={github} target="_blank" rel="noreferrer">View on GitHub <Arrow /></a></div>
+          <div className="hero-actions"><CopyButton variant="button" /><a className="button button-quiet" href={github} target="_blank" rel="noreferrer">View on GitHub <ArrowRightUpIcon /></a></div>
         </section>
       </main>
 
-      <footer className="footer shell"><Brand /><span>The right skill for each task.</span><div><a href={github} target="_blank" rel="noreferrer">GitHub</a><a href="https://www.npmjs.com/package/@prof-bilal/aiskills" target="_blank" rel="noreferrer">npm</a><a href="#top">Back to top ↑</a></div></footer>
+      <footer className="footer shell"><Brand /><span>The right skill for each task.</span><div><a href={github} target="_blank" rel="noreferrer">GitHub</a><a href="https://www.npmjs.com/package/@prof-bilal/aiskills" target="_blank" rel="noreferrer">npm</a><a href="#top">Back to top <ArrowUpIcon /></a></div><p className="credit">Icons from <a className="inline-link" href="https://icons.devigner.cc">Devigner Icons</a>, derived from <a className="inline-link" href="https://www.figma.com/community/file/1166831539721848736">Solar Icon Set</a> by 480 Design (<a className="inline-link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and <a className="inline-link" href="https://iconsax.io">Iconsax</a> by Vuesax. Modified.</p></footer>
     </>
   );
 }

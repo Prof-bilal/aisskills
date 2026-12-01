@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CheckIcon, DocumentIcon, PauseIcon, PlayIcon } from "./icons";
 
 const task = "review my login flow";
 const skills = ["pricing-page", "login-review", "db-migration", "release-notes"];
@@ -52,8 +53,8 @@ export function SkillPicker() {
         <ul className="picker-shelf">
           {skills.map((skill) => (
             <li key={skill} className={skill === match ? "is-match" : undefined}>
-              <code>{skill}</code>
-              {skill === match && <span className="picker-tag">Loaded</span>}
+              <span className="picker-name"><DocumentIcon /><code>{skill}</code></span>
+              {skill === match && <span className="picker-tag"><CheckIcon />Loaded</span>}
             </li>
           ))}
         </ul>
@@ -61,7 +62,7 @@ export function SkillPicker() {
       </div>
       <figcaption>
         <span>Example with four sample skills.</span>
-        {!still && <button type="button" onClick={() => setPaused(!paused)}>{paused ? "Play" : "Pause"}<span className="sr-only"> animation</span></button>}
+        {!still && <button type="button" onClick={() => setPaused(!paused)}>{paused ? <PlayIcon /> : <PauseIcon />}{paused ? "Play" : "Pause"}<span className="sr-only"> animation</span></button>}
       </figcaption>
     </figure>
   );
