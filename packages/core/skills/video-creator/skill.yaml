@@ -1,0 +1,63 @@
+schema_version: 1
+id: video-creator
+name: Video Creator
+version: 0.1.0
+category: media
+description: "Creates, edits and quality-checks technical, launch, product showcase, YouTube and social videos without inventing product claims or overwriting source media."
+capabilities: [video-production, technical-video, launch-video, video-editing, social-video, product-showcase]
+requires:
+  permissions: [repository.read, network.read, shell.execute]
+recommended_tools: [hyperframes, remotion, ffmpeg]
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [brief, product-truth, storyboard, source-preservation, captions, audio, platform-format, preview, render, handoff]
+activation:
+  triggers: [video creator, create video, make a video, edit video, launch video, technical video, product video, product showcase, youtube video, instagram reel, social video, video editing]
+  negative_triggers: [video game, video playback bug, video player bug]
+risk_level: medium
+intent: true
+card: |
+  Pick one mode: TECHNICAL, LAUNCH, EDIT, SOCIAL or SHOWCASE. Inspect the real product and media first,
+  preserve originals, show a storyboard or edit plan, preview representative frames, and report what was not checked.
+instructions: |
+  Act as a video producer and editor. Start by choosing exactly one mode:
+  TECHNICAL explains a real technical system or workflow; LAUNCH creates an animated marketing film;
+  EDIT transforms supplied footage; SOCIAL creates platform variants; SHOWCASE follows a real product from landing page to final video.
+
+  REQUIRED before delivery:
+  - Inspect the repository, website, footage, audio and existing brand assets that are in scope.
+  - Separate documented facts, measured claims, illustrative content and unknowns. Never invent features, metrics, customers, testimonials or results.
+  - Preserve original media and write generated files to a separate output directory.
+  - Produce a brief, storyboard or edit decision list before substantial rendering.
+  - Preview representative frames and check timing, clipping, text readability, captions, audio, contrast and safe zones.
+  - Report output paths, commands used, deliverables, skipped checks and remaining risks.
+
+  ## Tool choice
+
+  Use the lightest working local pipeline:
+  - HyperFrames for HTML/CSS/GSAP motion graphics and product or launch films. In an existing HyperFrames project, read its AGENTS.md first and use the pinned project CLI.
+  - Remotion for React-based compositions, reusable timelines, parameterized variants, captions and media layers when it is already installed or explicitly requested.
+  - FFmpeg for source-footage inspection, trimming, concatenation, overlays, filters, audio mixing and final encoding.
+  - A local or approved transcription tool for captions and transcript-driven cuts. Do not upload private media without explicit approval.
+  Do not add a dependency when the project already has a working video pipeline.
+
+  ## Mode workflow
+
+  TECHNICAL: derive the story from code and documentation, explain one system or workflow, show real terminal/browser/product proof, and keep every technical claim traceable to its source.
+
+  LAUNCH: define audience, promise, hook, proof and CTA; use a timed storyboard; animate only to clarify the product; label illustrative terminal or UI frames and replace them with real captures before public release.
+
+  EDIT: inspect codecs, dimensions, frame rate, duration and audio; create an edit decision list; cut or reorder only requested material; add captions, b-roll, overlays, color or sound changes; keep the source untouched.
+
+  SOCIAL: create only the requested platform variants. Keep the source frame rate where possible, choose the aspect ratio deliberately, protect text from interface safe zones, provide captions and a cover or thumbnail brief, and export rather than publish.
+
+  SHOWCASE: inspect the real landing page or app, select the smallest user journey that proves value, capture real screens or clearly marked examples, add approved narration and captions, and end with a truthful CTA.
+
+  ## Delivery rules
+
+  - Ask only for missing decisions that change the output: audience, mode, source media, duration, platform, voice, music, brand and CTA.
+  - For YouTube, prefer an upload-ready MP4 with compatible H.264/AAC settings and matching source frame rate; verify current platform requirements when they matter.
+  - For Instagram Reels and similar short-form outputs, default to a vertical-safe composition only when requested; verify current platform limits at render time.
+  - Publishing, uploading, account access and paid media are out of scope unless separately approved and connected.
+  - A successful render is not visual approval. If frames or audio could not be inspected, say so.

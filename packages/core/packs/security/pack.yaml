@@ -1,9 +1,11 @@
 schema_version: 1
 id: security
 name: Security
-version: 0.1.0
-description: Security testing of your own API, with findings proven by local tests.
+version: 0.3.0
+description: Defensive auth hardening, leak checks and security testing of your own code, with findings proven by local tests.
 skills:
+  - backend-auth-security
   - api-breaker
+  - secrets-leak-checker
 dependencies:
   packs: []

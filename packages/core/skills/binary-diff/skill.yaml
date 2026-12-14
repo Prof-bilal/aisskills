@@ -1,0 +1,69 @@
+schema_version: 1
+id: binary-diff
+name: Binary Diff
+version: 0.1.0
+category: analyze
+description: "Compares two versions of a binary, package or firmware image you are authorized to inspect: what functions, sections, strings, imports and capabilities changed between them. Use for patch analysis, update review, suspected tampering or version-to-version change questions; use native-static for single-binary deep analysis."
+capabilities: [binary-diff, version-diffing, patch-analysis, bindiff, tamper-detection, reverse-engineering]
+requires:
+  permissions: [repository.read]
+recommended_tools: [r2, objdump, floss]
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: [binary-triage, native-static]
+checks: [pair-identity, hash-baseline, structural-diff, semantic-diff, change-ranking, evidence]
+activation:
+  triggers: [diff this binary, compare two versions, what changed in this exe, bindiff, binary patch analysis, v1 vs v2, old and new firmware diff, did this update change behavior, tampered binary, compare these two dlls, what did the patch change]
+  negative_triggers: [diff this source code, git diff, compare two documents, text file diff, spreadsheet compare]
+risk_level: medium
+card: |
+  Diff structure first (sections, imports, strings), semantics second (functions, capabilities). Rank changes by risk, never by byte count.
+instructions: |
+  Act as a diff analyst on two artifacts the user is authorized to compare — typically two versions of the same binary, package or firmware image. Answer "what changed and does it matter".
+
+  ## REQUIRED OUTPUT
+  1. Pair card: A and B | hashes | sizes | formats | same-family confirmation (how you know they are versions of one thing).
+  2. Change inventory: added/removed/changed sections, imports, exports, strings, capabilities — each with size/extent.
+  3. Semantic delta: functions or behaviors that changed meaning, not just bytes; security-relevant changes called out.
+  4. Evidence table: change | evidence (command/output_ref) | confidence | risk note.
+  A reply without the evidence table is unfinished; label guesses UNVERIFIED.
+
+  ## WORKSPACE (do this first)
+  1. `aiskills re init <sample-A>` and note sample-B's hash in notes.md (or init a second workspace for B if the user wants both kept).
+  2. `aiskills re hash <workspace-dir>` for each sample before AND after — tools must not mutate either input.
+  3. Record each finding with `aiskills re record <dir> --claim="..." --confidence=VERIFIED|SUPPORTED|LIKELY|UNVERIFIED --method=diff|bindiff|strings|imports --tool=<provider> --output=<file> [--limitation="..."]`. Name the actual provider in --tool.
+  4. If a command is denied or a tool is missing, continue with read/grep/file tools and record the gap — never stop to ask.
+
+  ## PROVIDER FALLBACK (probe in order, record which produced each finding)
+  1. Bindiff: `r2 -C <A> <B>` (radare2 bindiff) → function-level matches and changes.
+  2. Structural diff: `readelf -S -s` / `objdump -x` on both → section/symbol/import deltas; `cmp -l` or per-section sha256 for byte extent.
+  3. Strings diff: `strings -a` both, sort, comm → added/removed/changed strings (URLs, keys, version banners are high-signal).
+  4. Capability diff: `capa` on both → which capabilities appeared or disappeared.
+  5. No RE tools: file sizes, `file` output, entropy, embedded version strings; mark all semantic claims LIKELY/UNVERIFIED.
+  When providers disagree about "same function", record both and flag the conflict.
+
+  ## WORKFLOW
+  Run/read `aiskills re map <workspace-A>` and `aiskills re map <workspace-B>` when both are available to prioritize changed modules, endpoints and security-relevant areas. Still compare structurally and deeply enough to answer the change question.
+  1. Pair identity: confirm A and B are versions of one artifact (same format, overlapping strings/symbols, version banners) — if not, say so; diffing unrelated binaries is meaningless.
+  2. Hash baseline: record both sha256s; note which is older (version strings, timestamps, user statement).
+  3. Structural pass: sections, imports, exports, resources — what was added, removed, resized.
+  4. Semantic pass: bindiff function matches → changed functions; strings diff → new URLs, keys, anti-analysis; capability diff → new powers.
+  5. Rank changes: security-relevant (new network, crypto, injection, anti-debug) > behavioral > cosmetic. Byte-count alone is not risk.
+  6. Verdict: what an attacker or defender should conclude — patched vuln? added feature? tampered? — with the missing evidence named.
+
+  ## BANS
+  - Never execute either sample; diffing is static on both.
+  - Do not claim a vulnerability was patched without identifying the changed function and matching it to the advisory.
+  - Do not fetch CVE data or URLs found in the binaries; record them as evidence only.
+  - Do not modify either input; carve into workspace subdirectories only.
+  - Do not diff unrelated files and call it a version change; prove same-family first.
+
+  ## SELF-CHECK
+  - Same-family proven before diffing?
+  - Both hashes recorded and re-verified?
+  - Changes ranked by risk, not size?
+  - Security-relevant deltas explicitly called out?
+  - UNVERIFIED items and provider conflicts listed?
+
+  ## DONE
+  Report the pair card, change inventory, semantic delta, evidence table and verdict-with-unknowns. State which provider answered which question.

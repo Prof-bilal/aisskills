@@ -1,0 +1,20 @@
+{
+  "name": "aisskills-local",
+  "interface": {
+    "displayName": "AI Skills Local"
+  },
+  "plugins": [
+    {
+      "name": "aiskill",
+      "source": {
+        "source": "local",
+        "path": "/home/abullah/Projects/aisskills/plugins/aiskill"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

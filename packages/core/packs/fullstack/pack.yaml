@@ -1,17 +1,28 @@
 schema_version: 1
 id: fullstack
 name: Full Stack
-version: 0.1.0
-description: Backend, frontend and design skills for full-stack project work.
+version: 0.4.0
+description: Backend, frontend, design and engineering-craft skills for full-stack project work.
 skills:
   - backend-engineer
+  - backend-auth-security
+  - api-contract-designer
+  - backend-reliability
   - database-guardian
-  - backend-optimizer
-  - incident-debugger
   - api-breaker
   - frontend-engineer
+  - frontend-design-system
+  - frontend-performance
+  - accessibility-auditor
+  - frontend-testing
   - design-director
   - motion-3d
   - seo-geo-aeo
+  - unslop-code
+  - systematic-debugger
+  - verification-before-completion
+  - test-driven-development
+  - code-reviewer
+  - ci-fixer
 dependencies:
   packs: []

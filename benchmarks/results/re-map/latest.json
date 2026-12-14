@@ -1,0 +1,226 @@
+{
+  "schema_version": 1,
+  "measurement": "local deterministic map generation only; no agent/model token savings inferred",
+  "results": [
+    {
+      "target": "source-tree",
+      "input_bytes": 233164,
+      "files": 17,
+      "format_hints": [
+        "Text/source"
+      ],
+      "suggested_skills": [],
+      "first_map_ms": 105.13,
+      "cache_map_ms": 50.87,
+      "cache_hit": true,
+      "files_reused_on_hit": 17,
+      "files_reanalyzed_on_hit": 0,
+      "digest_bytes": 5484,
+      "full_index_bytes": 12258,
+      "coverage": {
+        "file-inventory": "FOUND",
+        "modules": "NOT_FOUND",
+        "ipc": "FOUND",
+        "endpoints": "FOUND",
+        "crypto": "FOUND",
+        "process": "FOUND",
+        "sandbox": "FOUND",
+        "updater": "FOUND",
+        "secrets": "FOUND",
+        "deps": "NOT_CHECKED",
+        "structural-metadata": "NOT_CHECKED",
+        "archive-entries": "NOT_CHECKED",
+        "decompilation": "NOT_CHECKED",
+        "call-flow": "NOT_CHECKED",
+        "data-flow": "NOT_CHECKED",
+        "runtime-behavior": "NOT_CHECKED",
+        "provider-detection": "FOUND"
+      }
+    },
+    {
+      "target": "electron-asar",
+      "input_bytes": 2907,
+      "files": 1,
+      "format_hints": [
+        "Electron ASAR"
+      ],
+      "suggested_skills": [
+        "js-electron-inspector"
+      ],
+      "first_map_ms": 37.97,
+      "cache_map_ms": 29.05,
+      "cache_hit": true,
+      "files_reused_on_hit": 1,
+      "files_reanalyzed_on_hit": 0,
+      "digest_bytes": 1988,
+      "full_index_bytes": 1195,
+      "coverage": {
+        "file-inventory": "FOUND",
+        "modules": "NOT_CHECKED",
+        "ipc": "NOT_CHECKED",
+        "endpoints": "NOT_CHECKED",
+        "crypto": "NOT_CHECKED",
+        "process": "NOT_CHECKED",
+        "sandbox": "NOT_CHECKED",
+        "updater": "NOT_CHECKED",
+        "secrets": "NOT_CHECKED",
+        "deps": "NOT_CHECKED",
+        "structural-metadata": "FOUND",
+        "archive-entries": "FOUND",
+        "decompilation": "NOT_CHECKED",
+        "call-flow": "NOT_CHECKED",
+        "data-flow": "NOT_CHECKED",
+        "runtime-behavior": "NOT_CHECKED",
+        "provider-detection": "FOUND"
+      }
+    },
+    {
+      "target": "android-apk",
+      "input_bytes": 1140,
+      "files": 1,
+      "format_hints": [
+        "APK/ZIP"
+      ],
+      "suggested_skills": [
+        "apk-analyzer"
+      ],
+      "first_map_ms": 32.58,
+      "cache_map_ms": 35.52,
+      "cache_hit": true,
+      "files_reused_on_hit": 1,
+      "files_reanalyzed_on_hit": 0,
+      "digest_bytes": 1874,
+      "full_index_bytes": 998,
+      "coverage": {
+        "file-inventory": "FOUND",
+        "modules": "NOT_CHECKED",
+        "ipc": "NOT_CHECKED",
+        "endpoints": "NOT_CHECKED",
+        "crypto": "NOT_CHECKED",
+        "process": "NOT_CHECKED",
+        "sandbox": "NOT_CHECKED",
+        "updater": "NOT_CHECKED",
+        "secrets": "NOT_CHECKED",
+        "deps": "NOT_CHECKED",
+        "structural-metadata": "INCONCLUSIVE",
+        "archive-entries": "FOUND",
+        "decompilation": "NOT_CHECKED",
+        "call-flow": "NOT_CHECKED",
+        "data-flow": "NOT_CHECKED",
+        "runtime-behavior": "NOT_CHECKED",
+        "provider-detection": "FOUND"
+      }
+    },
+    {
+      "target": "firmware-image",
+      "input_bytes": 73728,
+      "files": 1,
+      "format_hints": [
+        "BIN (extension hint)"
+      ],
+      "suggested_skills": [
+        "firmware-extractor"
+      ],
+      "first_map_ms": 36.82,
+      "cache_map_ms": 32.51,
+      "cache_hit": true,
+      "files_reused_on_hit": 1,
+      "files_reanalyzed_on_hit": 0,
+      "digest_bytes": 1892,
+      "full_index_bytes": 965,
+      "coverage": {
+        "file-inventory": "FOUND",
+        "modules": "NOT_CHECKED",
+        "ipc": "NOT_CHECKED",
+        "endpoints": "NOT_CHECKED",
+        "crypto": "NOT_CHECKED",
+        "process": "NOT_CHECKED",
+        "sandbox": "NOT_CHECKED",
+        "updater": "NOT_CHECKED",
+        "secrets": "NOT_CHECKED",
+        "deps": "NOT_CHECKED",
+        "structural-metadata": "FOUND",
+        "archive-entries": "NOT_CHECKED",
+        "decompilation": "NOT_CHECKED",
+        "call-flow": "NOT_CHECKED",
+        "data-flow": "NOT_CHECKED",
+        "runtime-behavior": "NOT_CHECKED",
+        "provider-detection": "FOUND"
+      }
+    },
+    {
+      "target": "dotnet-assembly",
+      "input_bytes": 5120,
+      "files": 1,
+      "format_hints": [
+        "PE"
+      ],
+      "suggested_skills": [
+        "dotnet-inspector"
+      ],
+      "first_map_ms": 32.4,
+      "cache_map_ms": 34.07,
+      "cache_hit": true,
+      "files_reused_on_hit": 1,
+      "files_reanalyzed_on_hit": 0,
+      "digest_bytes": 1892,
+      "full_index_bytes": 975,
+      "coverage": {
+        "file-inventory": "FOUND",
+        "modules": "NOT_CHECKED",
+        "ipc": "NOT_CHECKED",
+        "endpoints": "NOT_CHECKED",
+        "crypto": "NOT_CHECKED",
+        "process": "NOT_CHECKED",
+        "sandbox": "NOT_CHECKED",
+        "updater": "NOT_CHECKED",
+        "secrets": "NOT_CHECKED",
+        "deps": "NOT_CHECKED",
+        "structural-metadata": "FOUND",
+        "archive-entries": "NOT_CHECKED",
+        "decompilation": "NOT_CHECKED",
+        "call-flow": "NOT_CHECKED",
+        "data-flow": "NOT_CHECKED",
+        "runtime-behavior": "NOT_CHECKED",
+        "provider-detection": "FOUND"
+      }
+    },
+    {
+      "target": "native-elf",
+      "input_bytes": 8768,
+      "files": 1,
+      "format_hints": [
+        "ELF"
+      ],
+      "suggested_skills": [
+        "native-static"
+      ],
+      "first_map_ms": 43.64,
+      "cache_map_ms": 37.63,
+      "cache_hit": true,
+      "files_reused_on_hit": 1,
+      "files_reanalyzed_on_hit": 0,
+      "digest_bytes": 1800,
+      "full_index_bytes": 856,
+      "coverage": {
+        "file-inventory": "FOUND",
+        "modules": "NOT_CHECKED",
+        "ipc": "NOT_CHECKED",
+        "endpoints": "NOT_CHECKED",
+        "crypto": "NOT_CHECKED",
+        "process": "NOT_CHECKED",
+        "sandbox": "NOT_CHECKED",
+        "updater": "NOT_CHECKED",
+        "secrets": "NOT_CHECKED",
+        "deps": "NOT_CHECKED",
+        "structural-metadata": "FOUND",
+        "archive-entries": "NOT_CHECKED",
+        "decompilation": "NOT_CHECKED",
+        "call-flow": "NOT_CHECKED",
+        "data-flow": "NOT_CHECKED",
+        "runtime-behavior": "NOT_CHECKED",
+        "provider-detection": "FOUND"
+      }
+    }
+  ]
+}

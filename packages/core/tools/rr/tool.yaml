@@ -1,0 +1,7 @@
+schema_version: 1
+id: rr
+name: rr record and replay
+category: [reverse-engineering, dynamic-analysis, debugging]
+capabilities: [record-replay, runtime-analysis, nondeterministic-debugging]
+risk_level: high
+command: rr

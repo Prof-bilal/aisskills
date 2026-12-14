@@ -1,0 +1,7 @@
+schema_version: 1
+id: unblob
+name: unblob firmware extractor
+category: [reverse-engineering, firmware, extraction]
+capabilities: [firmware-extraction, filesystem-carving, archive-inspection]
+risk_level: medium
+command: unblob

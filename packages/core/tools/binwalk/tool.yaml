@@ -1,0 +1,7 @@
+schema_version: 1
+id: binwalk
+name: Binwalk
+category: [reverse-engineering, firmware, binary-analysis]
+capabilities: [firmware-extraction, signature-scan, binary-triage]
+risk_level: medium
+command: binwalk

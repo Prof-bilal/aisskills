@@ -26,6 +26,7 @@ instructions: |
   - Token claims come only from usage data or a tokenizer, labelled which.
   - Check that idle detection reads the current session format; report BROKEN, OK or NOT CHECKED.
 
+  0. Provided data first. When the user supplies a snapshot or export (sessions.json, a capture, a table), analyse that data and label it as the source; measure the live system only when asked or when no data was given.
   1. Group processes by session, including subagents, MCP servers, shells and build commands they started.
   2. Costs: memory when nothing is called, first-call start delay, later-call delay, memory after use, tool definition tokens with and without the gateway on the same task.
   3. Idle logic: which files or signals mark idle, long-busy sessions, background agents, scheduled wake-ups, resumed sessions. These formats may be undocumented, so recheck after every agent update using a throwaway session.

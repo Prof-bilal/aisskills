@@ -26,7 +26,7 @@ instructions: |
 
   1. Read the rules that decide something is idle, and every input they trust.
   2. Cases: unsaved document, half-filled form, upload or download, paused media, silent call, screen share, long build with no output, network wait, timers, clipboard owner, background tab, multi-window and multi-process apps, focus on another monitor, suspend and resume, compositor or tool restart, missing sensors, clock change.
-  3. For each, create it in a throwaway app, run the rule in dry run, then live on that app only.
+  3. For each, create it in a throwaway app, run the rule in dry run, then live on that app only. If live probing is denied or impossible, deliver the matrix as STATIC ANALYSIS: trace each input to its outcome in the code, mark every case NOT TESTED, and give the exact commands the user can run to verify.
   4. Check the result itself: data intact, process alive, audio continuous, delay on return.
   5. Unknown or unreadable state must resolve to busy. Check that this holds when a command fails or returns junk.
   6. Report a failing test for each hole before proposing the fix.

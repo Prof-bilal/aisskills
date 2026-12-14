@@ -1,26 +1,47 @@
 # Hand-labelled routing corpus over the 9 built-in skills.
 # Labels come from each skill's intended use, not from the routing code.
 # `expect`: skills that should be selected; empty means none should fire.
-# incident-debugger and backend-optimizer load only on request, so plain tasks for them expect nothing.
+# backend-reliability now owns incidents, async delivery and performance work, so plain tasks for it expect it.
 # `reject`: skills that would be clearly wrong for the task.
 - { task: "add a REST endpoint that returns paginated orders", expect: [backend-engineer], reject: [motion-3d, database-guardian] }
 - { task: "add login to my app with secure authentication", expect: [backend-engineer], reject: [motion-3d, database-guardian] }
 - { task: "add an idempotent payment webhook handler to the server", expect: [backend-engineer], reject: [motion-3d, database-guardian] }
-- { task: "write a migration that adds an index to the users table", expect: [database-guardian], reject: [motion-3d, incident-debugger] }
-- { task: "design a postgres schema for orders and invoices", expect: [database-guardian], reject: [motion-3d, incident-debugger] }
-- { task: "the orders endpoint is slow, reduce latency", expect: [], reject: [motion-3d, database-guardian] }
-- { task: "fix the memory leak in the server", expect: [], reject: [motion-3d, database-guardian] }
+- { task: "write a migration that adds an index to the users table", expect: [database-guardian], reject: [motion-3d, backend-reliability] }
+- { task: "design a postgres schema for orders and invoices", expect: [database-guardian], reject: [motion-3d, backend-reliability] }
+- { task: "the orders endpoint is slow, reduce latency", expect: [backend-reliability], reject: [motion-3d, database-guardian] }
+- { task: "fix the memory leak in the server", expect: [backend-reliability], reject: [motion-3d, database-guardian] }
 - { task: "find IDOR vulnerabilities in our API", expect: [api-breaker], reject: [motion-3d, database-guardian] }
 - { task: "do a full security review of this repository", expect: [api-breaker], reject: [motion-3d, database-guardian] }
-- { task: "checkout returns 500 in production, find the root cause", expect: [], reject: [motion-3d, database-guardian] }
-- { task: "write a postmortem for yesterday's outage", expect: [], reject: [motion-3d, database-guardian] }
+- { task: "checkout returns 500 in production, find the root cause", expect: [backend-reliability], reject: [motion-3d, database-guardian] }
+- { task: "write a postmortem for yesterday's outage", expect: [backend-reliability], reject: [motion-3d, database-guardian] }
 - { task: "build a React settings page with a form", expect: [frontend-engineer], reject: [motion-3d, database-guardian] }
 - { task: "redesign the landing page typography and layout", expect: [design-director], reject: [motion-3d, database-guardian] }
-- { task: "add a scroll animation with three.js", expect: [motion-3d], reject: [database-guardian, incident-debugger] }
+- { task: "add a scroll animation with three.js", expect: [motion-3d], reject: [database-guardian, backend-reliability] }
 - { task: "improve search ranking with structured data and a sitemap", expect: [seo-geo-aeo], reject: [motion-3d, database-guardian] }
-- { task: "rename the variable count to total in utils.js", expect: [], reject: [api-breaker, backend-engineer, backend-optimizer, database-guardian, design-director, frontend-engineer, incident-debugger, motion-3d, seo-geo-aeo] }
-- { task: "fix the typo in the README heading", expect: [], reject: [api-breaker, backend-engineer, backend-optimizer, database-guardian, design-director, frontend-engineer, incident-debugger, motion-3d, seo-geo-aeo] }
-- { task: "what does the parse function return", expect: [], reject: [api-breaker, backend-engineer, backend-optimizer, database-guardian, design-director, frontend-engineer, incident-debugger, motion-3d, seo-geo-aeo] }
-- { task: "compute the average of these numbers and print it", expect: [], reject: [api-breaker, backend-engineer, backend-optimizer, database-guardian, design-director, frontend-engineer, incident-debugger, motion-3d, seo-geo-aeo] }
-- { task: "the orders endpoint is slow, use the full skill", expect: [backend-optimizer], reject: [motion-3d] }
-- { task: "debug the production outage with incident-debugger", expect: [incident-debugger], reject: [motion-3d] }
+- { task: "audit the settings page against WCAG AA with a keyboard and screen reader", expect: [accessibility-auditor], reject: [motion-3d, seo-geo-aeo] }
+- { task: "the pricing page LCP is 4.2 seconds on mobile, fix the web vitals", expect: [frontend-performance], reject: [motion-3d, database-guardian] }
+- { task: "define design tokens for dark mode and a typography scale", expect: [frontend-design-system], reject: [motion-3d, seo-geo-aeo] }
+- { task: "add playwright e2e tests for the signup flow", expect: [frontend-testing], reject: [motion-3d, api-breaker] }
+- { task: "rename the variable count to total in utils.js", expect: [], reject: [api-breaker, backend-engineer, backend-reliability, database-guardian, design-director, frontend-engineer, motion-3d, seo-geo-aeo] }
+- { task: "fix the typo in the README heading", expect: [], reject: [api-breaker, backend-engineer, backend-reliability, database-guardian, design-director, frontend-engineer, motion-3d, seo-geo-aeo] }
+- { task: "what does the parse function return", expect: [], reject: [api-breaker, backend-engineer, backend-reliability, database-guardian, design-director, frontend-engineer, motion-3d, seo-geo-aeo] }
+- { task: "compute the average of these numbers and print it", expect: [], reject: [api-breaker, backend-engineer, backend-reliability, database-guardian, design-director, frontend-engineer, motion-3d, seo-geo-aeo] }
+- { task: "the orders endpoint is slow, use the full skill", expect: [backend-reliability], reject: [motion-3d] }
+- { task: "debug the production outage with backend-reliability", expect: [backend-reliability], reject: [motion-3d] }
+- { task: "find the root cause of this failing unit test", expect: [systematic-debugger], reject: [motion-3d, database-guardian] }
+- { task: "prove the fix actually works before I commit and push", expect: [verification-before-completion], reject: [motion-3d, database-guardian] }
+- { task: "implement this feature test-first with a failing test then the fix", expect: [test-driven-development], reject: [motion-3d, seo-geo-aeo] }
+- { task: "review my diff for bugs and security issues before I open the pull request", expect: [code-reviewer], reject: [motion-3d, database-guardian] }
+- { task: "the GitHub Actions pipeline is failing on the lint job", expect: [ci-fixer], reject: [motion-3d, seo-geo-aeo] }
+- { task: "check whether I accidentally committed an API key or password", expect: [secrets-leak-checker], reject: [motion-3d, seo-geo-aeo] }
+- { task: "triage this binary before decompiling it, is it packed or stripped", expect: [binary-triage], reject: [motion-3d, seo-geo-aeo] }
+- { task: "disassemble this stripped ELF and explain the entry function", expect: [native-static], reject: [motion-3d, seo-geo-aeo] }
+- { task: "decompile this .NET assembly and list its P/Invoke calls", expect: [dotnet-inspector], reject: [motion-3d, seo-geo-aeo] }
+- { task: "extract the asar from this Electron app and review the IPC handlers", expect: [js-electron-inspector], reject: [motion-3d, seo-geo-aeo] }
+- { task: "analyze this APK for exported components and hardcoded secrets", expect: [apk-analyzer], reject: [motion-3d, seo-geo-aeo] }
+- { task: "extract this router firmware image and find the admin password", expect: [firmware-extractor], reject: [motion-3d, seo-geo-aeo] }
+- { task: "strace this binary to see what files it touches at runtime", expect: [runtime-observer], reject: [motion-3d, seo-geo-aeo] }
+- { task: "run this exe safely and watch its network connections", expect: [runtime-observer], reject: [motion-3d, seo-geo-aeo] }
+- { task: "observe what this binary does at runtime and whether it phones home", expect: [runtime-observer], reject: [motion-3d, seo-geo-aeo] }
+- { task: "capture what this page requests over the network into a replayable fixture", expect: [web-capture], reject: [motion-3d, seo-geo-aeo] }
+- { task: "diff agent-v1.bin and agent-v2.bin and tell me what the update changed", expect: [binary-diff], reject: [motion-3d, seo-geo-aeo] }

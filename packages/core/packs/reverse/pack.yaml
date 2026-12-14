@@ -1,0 +1,17 @@
+schema_version: 1
+id: reverse
+name: Reverse Engineering
+version: 0.1.0
+description: Evidence-first analysis of binaries, packages, firmware and artifacts you are authorized to inspect.
+skills:
+  - binary-triage
+  - native-static
+  - dotnet-inspector
+  - js-electron-inspector
+  - apk-analyzer
+  - firmware-extractor
+  - runtime-observer
+  - web-capture
+  - binary-diff
+dependencies:
+  packs: []

@@ -1,0 +1,7 @@
+schema_version: 1
+id: ltrace
+name: ltrace library call tracer
+category: [reverse-engineering, dynamic-analysis, debugging]
+capabilities: [library-call-tracing, runtime-analysis]
+risk_level: high
+command: ltrace

@@ -16,6 +16,7 @@ import {
   recordEvidence,
   evaluateClaim,
   analyzeTask,
+  extractExplicitSkillIds,
   createTaskPlan,
   routeSkills,
   skillLevel,
@@ -91,14 +92,18 @@ test("SDK exposes validated constructors for extension types", () => {
 test("skill registry loads built-ins and resolves dependencies", async () => {
   const registry = await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory());
   assert.deepEqual(registry.list().map((skill) => skill.id), [
-    "agent-memory-auditor", "api-breaker", "app-dissector", "backend-engineer", "backend-optimizer",
-    "bench-planner", "change-verifier", "claim-keeper", "code-maintainer", "competitor-researcher",
-    "database-guardian", "deep-researcher", "design-director", "feature-scout", "frontend-engineer",
-    "goldfish-brainstorm", "goldfish-review", "incident-debugger", "issue-picker", "issue-reporter",
-    "kernel-reclaim-tuner", "launch-slimmer", "lead-finder", "maintainer-eye", "motion-3d",
-    "pr-creator", "pr-tracker", "ram-implementer", "ram-investigator", "repo-onboarder",
-    "review-responder", "seo-geo-aeo", "service-hunter", "shark-tank", "style-learner",
-    "system-guard", "trim-lab", "work-loss-breaker"
+    "accessibility-auditor", "agent-memory-auditor", "api-breaker", "api-contract-designer", "apk-analyzer", "app-dissector",
+    "backend-auth-security",
+    "backend-engineer", "backend-reliability", "bench-planner", "binary-diff", "binary-triage", "change-verifier", "ci-fixer", "claim-keeper", "code-maintainer", "code-reviewer",
+    "competitor-researcher", "database-guardian", "deep-researcher", "design-director", "dotnet-inspector", "feature-scout", "firmware-extractor",
+    "frontend-design-system", "frontend-engineer", "frontend-performance", "frontend-testing", "github-manager",
+    "goldfish-brainstorm", "goldfish-review", "issue-picker", "issue-reporter", "js-electron-inspector",
+    "kernel-reclaim-tuner", "launch-slimmer", "lead-finder", "lie-detector", "maintainer-eye", "motion-3d",
+    "multi-agent-research", "native-static", "opensource-doc-content", "post-schedule-generator",
+    "pr-creator", "pr-tracker", "ram-implementer", "ram-investigator", "repo-onboarder", "research-synthesizer",
+    "review-responder", "runtime-observer", "secrets-leak-checker", "seo-geo-aeo", "service-hunter", "shark-tank", "skill-lifecycle-engineer", "source-auditor", "style-learner",
+    "system-guard", "systematic-debugger", "test-driven-development", "trim-lab", "unslop-code",
+    "verification-before-completion", "video-creator", "web-capture", "work-loss-breaker"
   ]);
 });
 
@@ -242,9 +247,9 @@ test("skill routing selects domain skills from task capabilities", async () => {
   for (const [task, skill] of [
     ["add a REST endpoint that returns paginated orders", "backend-engineer"],
     ["write a migration that adds an index to the users table", "database-guardian"],
-    ["the orders endpoint is slow, reduce latency", "backend-optimizer"],
+    ["the orders endpoint is slow, reduce latency", "backend-reliability"],
     ["find IDOR vulnerabilities in our API", "api-breaker"],
-    ["checkout returns 500 in production, find the root cause", "incident-debugger"],
+    ["checkout returns 500 in production, find the root cause", "backend-reliability"],
     ["design a landing page layout", "design-director"],
     ["build a React settings page", "frontend-engineer"],
     ["add a scroll animation with three.js", "motion-3d"],
@@ -252,6 +257,115 @@ test("skill routing selects domain skills from task capabilities", async () => {
   ]) assert.ok(routeSkills(analyzeTask(task), ids).includes(skill), task);
   assert.deepEqual(routeSkills(analyzeTask("rename the variable count to total"), ids), []);
   assert.deepEqual(routeSkills(analyzeTask("add a REST endpoint"), ["motion-3d"]), []);
+});
+
+test("new asked skills route on their own phrasing and not on look-alikes", async () => {
+  const ids = (await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory())).list().map((skill) => skill.id);
+  for (const [task, skill] of [
+    ["audit the claims in this AI reply against the repo", "lie-detector"],
+    ["fact-check this PR description", "lie-detector"],
+    ["plan a week of posts for X and LinkedIn about the launch", "post-schedule-generator"],
+    ["make me a content calendar for launching my project", "post-schedule-generator"],
+    ["triage the new issues in my repo and apply labels", "github-manager"],
+    ["clean up stale pull requests in this repo with a dry run", "github-manager"],
+    ["write the missing documentation for our open-source library", "opensource-doc-content"],
+    ["the config format changed, sync the docs in this repo", "opensource-doc-content"],
+    ["rate our README as a new contributor", "opensource-doc-content"],
+    // A cron or queue task belongs to backend-reliability, not to the social scheduler.
+    ["schedule a cron job to sync the instagram feed", "backend-reliability"]
+  ]) assert.ok(routeSkills(analyzeTask(task), ids).includes(skill), task);
+  for (const task of ["fix the typo in the README heading", "rename the variable count to total", "translate these release notes into French", "why does the instagram embed load so slowly"])
+    assert.deepEqual(routeSkills(analyzeTask(task), ids), [], task);
+});
+
+test("code slop cleanup routes on its own phrasing and not on normal feature work", async () => {
+  const ids = (await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory())).list().map((skill) => skill.id);
+  for (const [task, skill] of [
+    ["clean up the AI slop in this PR before we merge", "unslop-code"],
+    ["remove the dead code and duplicated helpers in this module", "unslop-code"],
+    ["simplify this over-engineered function so it stays stable long term", "unslop-code"],
+    ["use unslop-code on the checkout codebase", "unslop-code"]
+  ]) assert.ok(routeSkills(analyzeTask(task), ids).includes(skill), task);
+  for (const task of ["add a search box to the products page", "fix the typo in the README heading", "rename the variable count to total", "write a migration that adds an index to the users table"])
+    assert.ok(!routeSkills(analyzeTask(task), ids).includes("unslop-code"), task);
+});
+
+test("video and skill lifecycle requests route without obvious look-alikes", async () => {
+  const ids = (await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory())).list().map((skill) => skill.id);
+  for (const [task, skill] of [
+    ["create a technical video explaining this repository", "video-creator"],
+    ["edit this video with captions and a launch ending", "video-creator"],
+    ["create Instagram and YouTube video variants", "video-creator"],
+    ["create a new skill and benchmark its routing", "skill-lifecycle-engineer"],
+    ["improve this skill manifest and test false positives", "skill-lifecycle-engineer"]
+  ]) assert.ok(routeSkills(analyzeTask(task), ids).includes(skill), task);
+  for (const task of ["fix the video player bug", "add a coding skill to the app", "rename the skill variable to name"])
+    assert.deepEqual(routeSkills(analyzeTask(task), ids), [], task);
+});
+
+test("engineering craft and leak skills route on their own phrasing", async () => {
+  const ids = (await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory())).list().map((skill) => skill.id);
+  for (const [task, skill] of [
+    ["the checkout test is flaky, find the root cause", "systematic-debugger"],
+    ["debug why the parser returns undefined for empty input", "systematic-debugger"],
+    ["before I push, make sure it actually works", "verification-before-completion"],
+    ["prove the fix works before I commit", "verification-before-completion"],
+    ["use TDD and write the failing test first", "test-driven-development"],
+    ["review this pull request before we merge", "code-reviewer"],
+    ["find bugs in this diff", "code-reviewer"],
+    ["github actions is failing on the lint job", "ci-fixer"],
+    ["the build failed in CI after my last push", "ci-fixer"],
+    ["scan the repo for committed secrets before I push", "secrets-leak-checker"],
+    ["my api key leaked in the git history", "secrets-leak-checker"],
+    ["triage this binary before we decompile it", "binary-triage"],
+    ["what does this exe actually do", "binary-triage"],
+    ["analyze this firmware image for the vendor", "binary-triage"],
+    ["disassemble this stripped ELF and explain the entry function", "native-static"],
+    ["decompile this .NET assembly and list its P/Invoke calls", "dotnet-inspector"],
+    ["extract the asar from this Electron app and review the IPC handlers", "js-electron-inspector"],
+    ["analyze this APK for exported components and hardcoded secrets", "apk-analyzer"],
+    ["extract this router firmware image and find the admin password", "firmware-extractor"],
+    ["strace this binary to see what files it touches at runtime", "runtime-observer"],
+    ["run this exe safely and watch its network connections", "runtime-observer"],
+    ["check whether the sample has anti-debug tricks with gdb", "runtime-observer"],
+    ["capture what this page requests over the network into a replayable fixture", "web-capture"],
+    ["what api calls does this web app make on load", "web-capture"],
+    ["diff agent-v1.bin and agent-v2.bin and tell me what the update changed", "binary-diff"],
+    ["compare these two firmware versions and flag new network behavior", "binary-diff"]
+  ]) assert.ok(routeSkills(analyzeTask(task), ids).includes(skill), task);
+  const craft = ["systematic-debugger", "verification-before-completion", "test-driven-development", "code-reviewer", "ci-fixer", "secrets-leak-checker", "binary-triage", "runtime-observer", "native-static", "dotnet-inspector", "js-electron-inspector", "apk-analyzer", "firmware-extractor", "web-capture", "binary-diff"];
+  for (const task of [
+    "create a pull request for this branch",
+    "add api key authentication to the login route",
+    "write a github actions workflow for releases",
+    "rotate the api key in production",
+    "fix the typo in the README",
+    "schedule a cron job to sync the feed",
+    "compile the typescript to a wasm module",
+    "update the router firmware over ssh",
+    "build an electron app for the dashboard"
+  ]) assert.ok(!routeSkills(analyzeTask(task), ids).some((id) => craft.includes(id)), task);
+});
+
+test("explicit skill selectors override automatic routing", async () => {
+  const ids = (await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory())).list().map((skill) => skill.id);
+  assert.deepEqual(extractExplicitSkillIds("aiskill:frontend-engineer build a React settings page"), ["frontend-engineer"]);
+  assert.deepEqual(extractExplicitSkillIds("aisskill:frontend-engineer aiskill:motion-3d"), ["frontend-engineer", "motion-3d"]);
+  assert.deepEqual(routeSkills(analyzeTask("aiskill:frontend-engineer build a React settings page"), ids), ["frontend-engineer"]);
+  assert.throws(() => routeSkills(analyzeTask("aiskill:frontend-angineer"), ids), /Unknown skill selector/);
+});
+
+test("explicit skill selectors control the activation plan", async (t) => {
+  const root = await fs.mkdtemp(path.join(os.tmpdir(), "aiskills-explicit-selector-"));
+  const saved = process.env.AI_SKILLS_HOME;
+  process.env.AI_SKILLS_HOME = path.join(root, "home");
+  const catalog = await openPackageCatalog();
+  t.after(async () => { catalog.close(); if (saved === undefined) delete process.env.AI_SKILLS_HOME; else process.env.AI_SKILLS_HOME = saved; await fs.rm(root, { recursive: true, force: true }); });
+  const plan = await planPackageActivation(catalog, root, "aisskill:frontend-engineer build a React settings page");
+  assert.deepEqual(plan.builtinSkills, ["frontend-engineer"]);
+  assert.deepEqual(plan.selectedPackages, []);
+  assert.equal(plan.level, "full");
+  await assert.rejects(() => planPackageActivation(catalog, root, "aiskill:frontend-angineer build a page"), /Unknown skill selector/);
 });
 
 test("task plans separate facts, assumptions, claims, and steps", async () => {
@@ -329,7 +443,7 @@ test("verification report supports static and adversarial check categories", () 
 
 test("pack registry loads built-ins and resolves dependencies", async () => {
   const registry = await PackRegistry.fromDirectory(getBuiltInPacksDirectory());
-  assert.deepEqual(registry.list().map((pack) => pack.id), ["contribute", "fullstack", "lean", "research", "security"]);
+  assert.deepEqual(registry.list().map((pack) => pack.id), ["contribute", "fullstack", "growth", "lean", "research", "reverse", "security"]);
   const skills = (await SkillRegistry.fromDirectory(getBuiltInSkillsDirectory()));
   for (const pack of registry.list()) for (const id of pack.skills) assert.ok(skills.get(id), `${pack.id}: ${id}`);
 });
@@ -502,7 +616,7 @@ test("research and ideation requests load their skill in full, and look-alike co
     const plan = await planPackageActivation(catalog, root, task);
     assert.deepEqual([plan.level, plan.builtinSkills], ["full", [skill]], task);
   }
-  const intents = ["competitor-researcher", "deep-researcher", "goldfish-brainstorm", "goldfish-review", "lead-finder", "shark-tank"];
+  const intents = ["competitor-researcher", "deep-researcher", "goldfish-brainstorm", "goldfish-review", "lead-finder", "multi-agent-research", "research-synthesizer", "shark-tank", "source-auditor"];
   for (const task of ["fix the memory leak in the server", "this leads to a crash in the parser", "add a search box to the products page",
     "review the new REST endpoint for auth", "rename the research variable", "what does the parse function return",
     "brainstorm names, no skills"])

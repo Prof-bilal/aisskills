@@ -40,6 +40,7 @@ instructions: |
   ## Motion craft
   - One focal moment per section; keep text still while it is read. UI feedback 150 to 300 ms; larger transitions 300 to 700 ms.
   - Ease out for entering, ease in for leaving, linear only for scroll-scrubbed values.
+  - When replacing an existing animation, name the layout properties you removed (width, height, top, left, margin, padding) and what you animate instead; layout properties belong in the first frame, not the transition.
   - Scroll controls progress, never hijack it: no custom wheel capture, forced snapping or long empty pins. Keep a pin to about 1 to 3 screens and make it reversible.
   - Avoid fade-up on every section.
 

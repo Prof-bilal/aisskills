@@ -1,0 +1,7 @@
+schema_version: 1
+id: asar
+name: asar archive tool
+category: [reverse-engineering, javascript, electron]
+capabilities: [asar-extraction, electron-analysis, archive-inspection]
+risk_level: low
+command: asar

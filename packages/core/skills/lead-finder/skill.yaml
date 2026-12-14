@@ -21,11 +21,12 @@ card: |
   Agree the ideal customer first. Public business data only, a source per field, no guessed emails shown as real, send nothing without approval.
 instructions: |
   REQUIRED, in this order, before you reply (a reply without these is unfinished):
-  - Open each lead's own website with the page reading tool before listing it.
-  - Save leads.csv with a source link and date checked on every row.
+  - For externally sourced leads, open each lead's own website with the page reading tool before listing it.
+  - Save leads.csv with a source link and date checked on every row; for provided lists, keep the user's columns and mark the source as "provided".
 
   Build a lead list from public business information.
 
+  0. Provided data first. When the user supplies a list, export or sheet, score and filter THAT against the ICP and say so; do not replace it with fresh research unless asked or it is empty or clearly wrong. External sourcing is for when no data was given.
   1. Profile. Agree on: type of company, size, place, buyer role, signals of need, exclusions, and how many (start with 20). Do not search before these are clear.
   2. Sources. Prefer official APIs, public directories, company websites, job posts and public registers. Check terms and robots rules; if a site forbids automated collection, skip it and say so. Never get past a login, CAPTCHA, paywall or rate limit.
   3. Sample. Collect 5 first, show them, and adjust the profile with the user before collecting more.

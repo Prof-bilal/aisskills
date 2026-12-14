@@ -1,0 +1,7 @@
+schema_version: 1
+id: ghidra-headless
+name: Ghidra headless analyzer
+category: [reverse-engineering, binary-analysis, decompilation]
+capabilities: [decompilation, disassembly, cross-references, binary-analysis]
+risk_level: medium
+command: analyzeHeadless

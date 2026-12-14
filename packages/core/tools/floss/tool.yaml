@@ -1,0 +1,7 @@
+schema_version: 1
+id: floss
+name: FLOSS string extractor
+category: [reverse-engineering, binary-analysis]
+capabilities: [string-extraction, obfuscated-strings, malware-triage]
+risk_level: low
+command: floss

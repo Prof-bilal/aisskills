@@ -1,0 +1,7 @@
+schema_version: 1
+id: apktool
+name: Apktool
+category: [reverse-engineering, android, binary-analysis]
+capabilities: [apk-decoding, resource-extraction, smali-inspection]
+risk_level: medium
+command: apktool

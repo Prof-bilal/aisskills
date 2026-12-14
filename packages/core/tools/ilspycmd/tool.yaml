@@ -1,0 +1,7 @@
+schema_version: 1
+id: ilspycmd
+name: ILSpy command-line decompiler
+category: [reverse-engineering, dotnet, binary-analysis]
+capabilities: [dotnet-decompilation, csharp-recovery, assembly-inspection]
+risk_level: medium
+command: ilspycmd

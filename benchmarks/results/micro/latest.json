@@ -6,22 +6,22 @@
       "tools": 50,
       "nativeEagerBytes": 41166,
       "nativeDeferredNamesBytes": 923,
-      "aiskillsCompactBytes": 2339,
-      "aiskillsFullBytes": 7439
+      "aiskillsCompactBytes": 2360,
+      "aiskillsFullBytes": 7858
     },
     {
       "tools": 100,
       "nativeEagerBytes": 82902,
       "nativeDeferredNamesBytes": 1861,
-      "aiskillsCompactBytes": 2339,
-      "aiskillsFullBytes": 7439
+      "aiskillsCompactBytes": 2360,
+      "aiskillsFullBytes": 7858
     },
     {
       "tools": 200,
       "nativeEagerBytes": 166482,
       "nativeDeferredNamesBytes": 3838,
-      "aiskillsCompactBytes": 2339,
-      "aiskillsFullBytes": 7439
+      "aiskillsCompactBytes": 2360,
+      "aiskillsFullBytes": 7858
     }
   ],
   "search": [
@@ -86,153 +86,448 @@
     }
   ],
   "startup": {
-    "coldCallMs": 171,
+    "coldCallMs": 71,
     "native": {
       "servers": 9,
       "tools": 220,
-      "readyMs": 113,
-      "rssMb": 481
+      "readyMs": 64,
+      "rssMb": 458
     },
     "aiskills": {
       "servers": 1,
       "tools": 4,
-      "readyMs": 390,
-      "rssMb": 89
+      "readyMs": 194,
+      "rssMb": 88
     }
   },
   "routing": {
-    "tasks": 42,
-    "precision": 0.556,
-    "recall": 0.625,
+    "tasks": 25,
+    "precision": 1,
+    "recall": 1,
     "wrongPicks": 0,
-    "avgSelectedTokens": 444,
-    "allSkillsTokens": 6439,
-    "misses": [
+    "avgSelectedTokens": 329,
+    "allSkillsTokens": 35535,
+    "misses": []
+  },
+  "footprint": {
+    "skills": [
       {
-        "task": "add login to my app",
-        "expected": [
-          "auth-security"
-        ],
-        "got": []
+        "id": "design-director",
+        "hasInstructions": true,
+        "instructionChars": 8455,
+        "instructionTokens": 2114,
+        "deliveredBytes": 8455,
+        "deliveredTokens": 2114
       },
       {
-        "task": "add secure password reset to the signup flow",
-        "expected": [
-          "auth-security"
-        ],
-        "got": []
+        "id": "seo-geo-aeo",
+        "hasInstructions": true,
+        "instructionChars": 6089,
+        "instructionTokens": 1523,
+        "deliveredBytes": 6089,
+        "deliveredTokens": 1523
       },
       {
-        "task": "check API keys are not committed and rotate exposed credentials",
-        "expected": [
-          "secrets-review"
-        ],
-        "got": [
-          "api-security",
-          "backend-engineer"
-        ]
+        "id": "motion-3d",
+        "hasInstructions": true,
+        "instructionChars": 5568,
+        "instructionTokens": 1392,
+        "deliveredBytes": 5568,
+        "deliveredTokens": 1392
       },
       {
-        "task": "audit npm dependencies for known vulnerabilities",
-        "expected": [
-          "dependency-security"
-        ],
-        "got": []
+        "id": "backend-auth-security",
+        "hasInstructions": true,
+        "instructionChars": 4030,
+        "instructionTokens": 1008,
+        "deliveredBytes": 4030,
+        "deliveredTokens": 1008
       },
       {
-        "task": "do a full security review of this repository",
-        "expected": [
-          "security-reviewer",
-          "threat-model"
-        ],
-        "got": [
-          "security-reviewer"
-        ]
+        "id": "backend-reliability",
+        "hasInstructions": true,
+        "instructionChars": 3830,
+        "instructionTokens": 958,
+        "deliveredBytes": 3830,
+        "deliveredTokens": 958
       },
       {
-        "task": "make the landing page responsive on mobile",
-        "expected": [
-          "frontend-engineer"
-        ],
-        "got": [
-          "ui-designer"
-        ]
+        "id": "post-schedule-generator",
+        "hasInstructions": true,
+        "instructionChars": 3719,
+        "instructionTokens": 930,
+        "deliveredBytes": 3719,
+        "deliveredTokens": 930
       },
       {
-        "task": "redesign the dashboard UI with better spacing and typography",
-        "expected": [
-          "ui-designer"
-        ],
-        "got": []
+        "id": "frontend-engineer",
+        "hasInstructions": true,
+        "instructionChars": 3657,
+        "instructionTokens": 915,
+        "deliveredBytes": 3657,
+        "deliveredTokens": 915
       },
       {
-        "task": "build a React settings page with a form",
-        "expected": [
-          "frontend-engineer"
-        ],
-        "got": []
+        "id": "backend-engineer",
+        "hasInstructions": true,
+        "instructionChars": 3568,
+        "instructionTokens": 892,
+        "deliveredBytes": 3568,
+        "deliveredTokens": 892
       },
       {
-        "task": "add a REST endpoint that returns paginated orders",
-        "expected": [
-          "backend-engineer"
-        ],
-        "got": []
+        "id": "api-contract-designer",
+        "hasInstructions": true,
+        "instructionChars": 3520,
+        "instructionTokens": 880,
+        "deliveredBytes": 3520,
+        "deliveredTokens": 880
       },
       {
-        "task": "build a full stack todo feature with API and UI",
-        "expected": [
-          "fullstack-engineer"
-        ],
-        "got": [
-          "api-security",
-          "backend-engineer"
-        ]
+        "id": "opensource-doc-content",
+        "hasInstructions": true,
+        "instructionChars": 3497,
+        "instructionTokens": 875,
+        "deliveredBytes": 3497,
+        "deliveredTokens": 875
       },
       {
-        "task": "should we build our own auth or buy a service",
-        "expected": [
-          "build-vs-buy"
-        ],
-        "got": [
-          "auth-security",
-          "backend-engineer"
-        ]
+        "id": "video-creator",
+        "hasInstructions": true,
+        "instructionChars": 3483,
+        "instructionTokens": 871,
+        "deliveredBytes": 3483,
+        "deliveredTokens": 871
       },
       {
-        "task": "validate this startup idea for a dog walking marketplace",
-        "expected": [
-          "startup-validator",
-          "idea-validator"
-        ],
-        "got": [
-          "idea-validator"
-        ]
+        "id": "frontend-performance",
+        "hasInstructions": true,
+        "instructionChars": 3392,
+        "instructionTokens": 848,
+        "deliveredBytes": 3392,
+        "deliveredTokens": 848
       },
       {
-        "task": "simplify this overly complex module",
-        "expected": [
-          "simplify"
-        ],
-        "got": []
+        "id": "github-manager",
+        "hasInstructions": true,
+        "instructionChars": 3329,
+        "instructionTokens": 833,
+        "deliveredBytes": 3329,
+        "deliveredTokens": 833
       },
       {
-        "task": "write the README and API documentation",
-        "expected": [
-          "technical-writer"
-        ],
-        "got": [
-          "api-security",
-          "backend-engineer"
-        ]
+        "id": "accessibility-auditor",
+        "hasInstructions": true,
+        "instructionChars": 3304,
+        "instructionTokens": 826,
+        "deliveredBytes": 3304,
+        "deliveredTokens": 826
       },
       {
-        "task": "challenge my plan and find the weak points",
-        "expected": [
-          "devil-advocate"
-        ],
-        "got": []
+        "id": "lie-detector",
+        "hasInstructions": true,
+        "instructionChars": 3271,
+        "instructionTokens": 818,
+        "deliveredBytes": 3271,
+        "deliveredTokens": 818
+      },
+      {
+        "id": "shark-tank",
+        "hasInstructions": true,
+        "instructionChars": 3242,
+        "instructionTokens": 811,
+        "deliveredBytes": 3242,
+        "deliveredTokens": 811
+      },
+      {
+        "id": "multi-agent-research",
+        "hasInstructions": true,
+        "instructionChars": 3176,
+        "instructionTokens": 794,
+        "deliveredBytes": 3176,
+        "deliveredTokens": 794
+      },
+      {
+        "id": "research-synthesizer",
+        "hasInstructions": true,
+        "instructionChars": 3148,
+        "instructionTokens": 787,
+        "deliveredBytes": 3148,
+        "deliveredTokens": 787
+      },
+      {
+        "id": "goldfish-brainstorm",
+        "hasInstructions": true,
+        "instructionChars": 3126,
+        "instructionTokens": 782,
+        "deliveredBytes": 3126,
+        "deliveredTokens": 782
+      },
+      {
+        "id": "frontend-testing",
+        "hasInstructions": true,
+        "instructionChars": 3094,
+        "instructionTokens": 774,
+        "deliveredBytes": 3094,
+        "deliveredTokens": 774
+      },
+      {
+        "id": "database-guardian",
+        "hasInstructions": true,
+        "instructionChars": 2980,
+        "instructionTokens": 745,
+        "deliveredBytes": 2980,
+        "deliveredTokens": 745
+      },
+      {
+        "id": "deep-researcher",
+        "hasInstructions": true,
+        "instructionChars": 2906,
+        "instructionTokens": 727,
+        "deliveredBytes": 2906,
+        "deliveredTokens": 727
+      },
+      {
+        "id": "frontend-design-system",
+        "hasInstructions": true,
+        "instructionChars": 2876,
+        "instructionTokens": 719,
+        "deliveredBytes": 2876,
+        "deliveredTokens": 719
+      },
+      {
+        "id": "source-auditor",
+        "hasInstructions": true,
+        "instructionChars": 2530,
+        "instructionTokens": 633,
+        "deliveredBytes": 2530,
+        "deliveredTokens": 633
+      },
+      {
+        "id": "goldfish-review",
+        "hasInstructions": true,
+        "instructionChars": 2435,
+        "instructionTokens": 609,
+        "deliveredBytes": 2435,
+        "deliveredTokens": 609
+      },
+      {
+        "id": "skill-lifecycle-engineer",
+        "hasInstructions": true,
+        "instructionChars": 2410,
+        "instructionTokens": 603,
+        "deliveredBytes": 2410,
+        "deliveredTokens": 603
+      },
+      {
+        "id": "pr-creator",
+        "hasInstructions": true,
+        "instructionChars": 2287,
+        "instructionTokens": 572,
+        "deliveredBytes": 2287,
+        "deliveredTokens": 572
+      },
+      {
+        "id": "issue-reporter",
+        "hasInstructions": true,
+        "instructionChars": 2134,
+        "instructionTokens": 534,
+        "deliveredBytes": 2134,
+        "deliveredTokens": 534
+      },
+      {
+        "id": "style-learner",
+        "hasInstructions": true,
+        "instructionChars": 2125,
+        "instructionTokens": 532,
+        "deliveredBytes": 2125,
+        "deliveredTokens": 532
+      },
+      {
+        "id": "agent-memory-auditor",
+        "hasInstructions": true,
+        "instructionChars": 2109,
+        "instructionTokens": 528,
+        "deliveredBytes": 2109,
+        "deliveredTokens": 528
+      },
+      {
+        "id": "review-responder",
+        "hasInstructions": true,
+        "instructionChars": 2109,
+        "instructionTokens": 528,
+        "deliveredBytes": 2109,
+        "deliveredTokens": 528
+      },
+      {
+        "id": "lead-finder",
+        "hasInstructions": true,
+        "instructionChars": 2063,
+        "instructionTokens": 516,
+        "deliveredBytes": 2063,
+        "deliveredTokens": 516
+      },
+      {
+        "id": "feature-scout",
+        "hasInstructions": true,
+        "instructionChars": 2061,
+        "instructionTokens": 516,
+        "deliveredBytes": 2061,
+        "deliveredTokens": 516
+      },
+      {
+        "id": "trim-lab",
+        "hasInstructions": true,
+        "instructionChars": 1984,
+        "instructionTokens": 496,
+        "deliveredBytes": 1984,
+        "deliveredTokens": 496
+      },
+      {
+        "id": "competitor-researcher",
+        "hasInstructions": true,
+        "instructionChars": 1980,
+        "instructionTokens": 495,
+        "deliveredBytes": 1980,
+        "deliveredTokens": 495
+      },
+      {
+        "id": "issue-picker",
+        "hasInstructions": true,
+        "instructionChars": 1951,
+        "instructionTokens": 488,
+        "deliveredBytes": 1951,
+        "deliveredTokens": 488
+      },
+      {
+        "id": "code-maintainer",
+        "hasInstructions": true,
+        "instructionChars": 1917,
+        "instructionTokens": 480,
+        "deliveredBytes": 1917,
+        "deliveredTokens": 480
+      },
+      {
+        "id": "work-loss-breaker",
+        "hasInstructions": true,
+        "instructionChars": 1906,
+        "instructionTokens": 477,
+        "deliveredBytes": 1906,
+        "deliveredTokens": 477
+      },
+      {
+        "id": "maintainer-eye",
+        "hasInstructions": true,
+        "instructionChars": 1886,
+        "instructionTokens": 472,
+        "deliveredBytes": 1886,
+        "deliveredTokens": 472
+      },
+      {
+        "id": "repo-onboarder",
+        "hasInstructions": true,
+        "instructionChars": 1872,
+        "instructionTokens": 468,
+        "deliveredBytes": 1872,
+        "deliveredTokens": 468
+      },
+      {
+        "id": "claim-keeper",
+        "hasInstructions": true,
+        "instructionChars": 1869,
+        "instructionTokens": 468,
+        "deliveredBytes": 1869,
+        "deliveredTokens": 468
+      },
+      {
+        "id": "launch-slimmer",
+        "hasInstructions": true,
+        "instructionChars": 1864,
+        "instructionTokens": 466,
+        "deliveredBytes": 1864,
+        "deliveredTokens": 466
+      },
+      {
+        "id": "app-dissector",
+        "hasInstructions": true,
+        "instructionChars": 1807,
+        "instructionTokens": 452,
+        "deliveredBytes": 1807,
+        "deliveredTokens": 452
+      },
+      {
+        "id": "kernel-reclaim-tuner",
+        "hasInstructions": true,
+        "instructionChars": 1799,
+        "instructionTokens": 450,
+        "deliveredBytes": 1799,
+        "deliveredTokens": 450
+      },
+      {
+        "id": "service-hunter",
+        "hasInstructions": true,
+        "instructionChars": 1790,
+        "instructionTokens": 448,
+        "deliveredBytes": 1790,
+        "deliveredTokens": 448
+      },
+      {
+        "id": "ram-investigator",
+        "hasInstructions": true,
+        "instructionChars": 1771,
+        "instructionTokens": 443,
+        "deliveredBytes": 1771,
+        "deliveredTokens": 443
+      },
+      {
+        "id": "bench-planner",
+        "hasInstructions": true,
+        "instructionChars": 1624,
+        "instructionTokens": 406,
+        "deliveredBytes": 1624,
+        "deliveredTokens": 406
+      },
+      {
+        "id": "system-guard",
+        "hasInstructions": true,
+        "instructionChars": 1572,
+        "instructionTokens": 393,
+        "deliveredBytes": 1572,
+        "deliveredTokens": 393
+      },
+      {
+        "id": "change-verifier",
+        "hasInstructions": true,
+        "instructionChars": 1525,
+        "instructionTokens": 382,
+        "deliveredBytes": 1525,
+        "deliveredTokens": 382
+      },
+      {
+        "id": "ram-implementer",
+        "hasInstructions": true,
+        "instructionChars": 1491,
+        "instructionTokens": 373,
+        "deliveredBytes": 1491,
+        "deliveredTokens": 373
+      },
+      {
+        "id": "pr-tracker",
+        "hasInstructions": true,
+        "instructionChars": 1097,
+        "instructionTokens": 275,
+        "deliveredBytes": 1097,
+        "deliveredTokens": 275
+      },
+      {
+        "id": "api-breaker",
+        "hasInstructions": true,
+        "instructionChars": 840,
+        "instructionTokens": 210,
+        "deliveredBytes": 840,
+        "deliveredTokens": 210
       }
-    ]
+    ],
+    "total": 35535
   }
 }

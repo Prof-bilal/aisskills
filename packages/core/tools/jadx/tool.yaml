@@ -1,0 +1,7 @@
+schema_version: 1
+id: jadx
+name: JADX
+category: [reverse-engineering, android, binary-analysis]
+capabilities: [apk-decompilation, android-analysis, smali-inspection]
+risk_level: medium
+command: jadx

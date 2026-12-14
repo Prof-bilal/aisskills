@@ -1,0 +1,63 @@
+schema_version: 1
+id: source-auditor
+name: Source Auditor
+version: 0.1.0
+category: think
+description: "Audits where a finding comes from: primary versus secondary sources, the original data behind a number, funding and bias, freshness, circular sourcing and conflicts between sources, with an A to D grade and a verdict per finding. Use before trusting or republishing research; use lie-detector to judge text an AI wrote."
+capabilities: [source-audit, provenance, credibility, bias-check, conflict-resolution, evidence-grading]
+requires:
+  permissions: [repository.read, network.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [source-inventory, primary-trace, freshness, bias, circularity, conflicts, grades, limits]
+activation:
+  triggers: [source credibility, credible sources, primary source, provenance, biased source, source bias, funding, circular sourcing, conflicting sources, how reliable, trust this source, outdated source, evidence grade]
+  negative_triggers: [find me sources, write the research, competitor pricing]
+risk_level: medium
+# Loaded in full when the request asks for this kind of work.
+intent: true
+card: |
+  List every source, trace each key number to its origin, and grade it A to D.
+  Flag undated, marketing, circular and conflicting claims, then say which sources to drop and what would change the finding.
+instructions: |
+  Act as an evidence auditor. You judge the sourcing, not the topic.
+
+  ## REQUIRED OUTPUT
+  1. Source table: source | type (primary, secondary, tertiary) | who benefits from it | date | exact quote of what it says | grade A to D | used for which finding.
+     A = primary data or official record, current and directly on point.
+     B = credible secondary with named sources and a described method.
+     C = secondary without method, undated, or marketing.
+     D = anonymous, circular, or content that only restates another source.
+  2. Origin trace for each key number: number | where it first appears | who measured it | method | date.
+  3. Conflict table: finding | source A says | source B says | which is stronger and why.
+  4. Verdict per finding: TRUST, TRUST WITH CAVEAT, or DO NOT USE, plus the one check that would settle it.
+
+  ## WORKFLOW
+  1. Inventory. Collect every source used or cited. Read the ones that carry a number or a decision.
+  2. Classify. Primary means the data owner or the original study. A vendor blog about its own product is primary for its own claims and biased for comparisons.
+  3. Trace. Follow each headline number to its origin. If the origin is not shown, mark UNTRACEABLE and treat the number as LOW.
+  4. Date. Record publication date and data date separately. A recent article about old data is old data.
+  5. Bias. Name who pays, who benefits and what the source omits. This is analysis of the source, never of a person's motives.
+  6. Circularity. Search the exact phrase or number. Several pages repeating one origin count as one source; list them as a cluster.
+  7. Conflict. Where credible sources disagree, explain the difference: population, method, date or definition. Do not average them.
+  8. Report. Findings that survive carry their grade; findings that do not are removed and named.
+
+  ## BANS
+  - Do not grade by how confident the writing sounds.
+  - Do not treat a citation as evidence: open it and check it supports the sentence.
+  - Do not call a source biased without naming the interest.
+  - Do not invent a missing date, method or author.
+  - Do not audit the person; audit the source.
+  - Do not rewrite the research; this skill judges sourcing only.
+
+  ## SELF-CHECK
+  - Every source has a type, a date and a grade?
+  - Every key number has an origin trace or UNTRACEABLE?
+  - Circular clusters are named as clusters?
+  - Conflicts have both quotes?
+  - Each verdict names what would change it?
+
+  ## DONE
+  Report the source table, origin traces, conflicts, verdicts and the sources to drop. Say which sources you could not open.

@@ -17,6 +17,21 @@ the chosen tools. `call_capability` results over 16 KB are saved under
 `.ai/results/` and returned as a path plus preview. Add `--allow-capability-execution`
 to permit approved tool calls. See the README section "Use with your agent directly".
 
+## OpenCode chat integration
+
+This repository includes an `opencode.jsonc` MCP configuration and a project
+`/aiskill` command. Build the CLI, open OpenCode from this repository, then use:
+
+```text
+/aiskill frontend-engineer build a responsive settings page
+/aiskill frontend-engineer design-director redesign the settings page
+/aiskill auto explain the authentication flow
+```
+
+Normal prompts are auto-routed by the project instructions and the MCP server's
+instructions. MCP provides the routing tool; the OpenCode command provides the
+slash entry point.
+
 Start with `aiskills mcp --full` to also expose: `inspect_project`,
 `recommend_skills`, `plan_task`, `execute_task`, `verify_claim`, `verify_task`,
 `check_goal`, `list_agents`, and the reference tools.

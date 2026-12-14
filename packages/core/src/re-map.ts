@@ -1,0 +1,396 @@
+import { createHash } from 'node:crypto';
+import { createReadStream } from 'node:fs';
+import { access, mkdir, open, readFile, readdir, stat, writeFile, unlink } from 'node:fs/promises';
+import { basename, dirname, extname, join, relative, resolve } from 'node:path';
+import { openReWorkspace, readReManifest, verifySampleUnchanged, type ReMapCheck, type ReMapManifest, type ReMapRow, type ReWorkspace } from './re.js';
+
+const SCANNER_VERSION = '3';
+const MAP_DIR = 'map';
+const MAX_TEXT_BYTES = 8 * 1024 * 1024;
+const MAX_CATEGORY_ROWS = 20_000;
+const TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.html', '.json', '.yaml', '.yml', '.txt', '.md', '.map', '.xml', '.plist', '.toml', '.ini', '.py', '.rs', '.go', '.c', '.h', '.cpp', '.java', '.kt', '.swift', '.sh']);
+const PROVIDERS = ['r2', 'rabin2', 'rizin', 'analyzeHeadless', 'ghidra-headless', 'jadx', 'apktool', 'aapt', 'apkanalyzer', 'frida', 'ilspycmd', 'monodis', 'asar', 'objdump', 'llvm-objdump', 'readelf', 'strings', 'file', 'binwalk', 'unblob', 'floss', 'capa', 'strace', 'ltrace', 'gdb', 'rr', 'unsquashfs', 'ubireader_extract_files'];
+interface CachedFileScan { signature: string; format: string; rows: ReMapRow[]; textScanned: boolean; tooLarge: boolean; packageJson: boolean; malformedPackageJson: boolean; matches: Record<string, number>; electron: boolean; dotnet: boolean; }
+
+async function walk(root: string): Promise<string[]> {
+  const files: string[] = [];
+  async function visit(dir: string): Promise<void> {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      if (entry.isSymbolicLink() || ['node_modules', '.git', '.ai'].includes(entry.name)) continue;
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) await visit(path);
+      else if (entry.isFile()) files.push(path);
+    }
+  }
+  await visit(root);
+  return files.sort();
+}
+
+function identifyFormat(path: string, bytes: Buffer): string {
+  const ext = extname(path).toLowerCase();
+  if (bytes.subarray(0, 4).equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46]))) return 'ELF';
+  if (bytes.subarray(0, 2).toString() === 'MZ') return 'PE';
+  if (bytes.subarray(0, 4).toString() === '\0asm' || ext === '.wasm') return 'WebAssembly';
+  if (bytes.subarray(0, 4).toString() === 'PK\x03\x04') return ext === '.apk' ? 'APK/ZIP' : 'ZIP';
+  if (ext === '.asar') return 'Electron ASAR';
+  if ([[0xfe, 0xed, 0xfa, 0xce], [0xfe, 0xed, 0xfa, 0xcf], [0xce, 0xfa, 0xed, 0xfe], [0xcf, 0xfa, 0xed, 0xfe]].some((magic) => bytes.subarray(0, 4).equals(Buffer.from(magic)))) return 'Mach-O';
+  if (['.apk', '.dll', '.exe', '.dylib', '.so', '.bin', '.img', '.fw'].includes(ext)) return `${ext.slice(1).toUpperCase()} (extension hint)`;
+  return TEXT_EXTENSIONS.has(ext) ? 'Text/source' : 'Unknown';
+}
+
+function executableMetadata(path: string, bytes: Buffer, relativePath: string): ReMapRow[] {
+  const rows: ReMapRow[] = [];
+  const add = (value: string) => rows.push({ category: 'metadata', path: relativePath, value });
+  if (bytes.length >= 20 && bytes.subarray(0, 4).equals(Buffer.from([0x7f, 0x45, 0x4c, 0x46]))) {
+    const little = bytes[5] !== 2;
+    const machine = little ? bytes.readUInt16LE(18) : bytes.readUInt16BE(18);
+    const machineNames: Record<number, string> = { 3: 'x86', 40: 'ARM', 62: 'x86-64', 183: 'AArch64', 243: 'RISC-V' };
+    add(`ELF class ${bytes[4] === 2 ? '64-bit' : '32-bit'}; endian ${little ? 'little' : 'big'}; machine ${machineNames[machine] ?? `0x${machine.toString(16)}`}`);
+  }
+  if (bytes.length >= 64 && bytes.subarray(0, 2).toString() === 'MZ') {
+    const peOffset = bytes.readUInt32LE(0x3c);
+    if (peOffset + 6 <= bytes.length && bytes.subarray(peOffset, peOffset + 4).toString() === 'PE\0\0') {
+      const machine = bytes.readUInt16LE(peOffset + 4);
+      const names: Record<number, string> = { 0x14c: 'x86', 0x8664: 'x86-64', 0x1c0: 'ARM', 0xaa64: 'ARM64' };
+      add(`PE machine ${names[machine] ?? `0x${machine.toString(16)}`}; sections ${bytes.readUInt16LE(peOffset + 6)}`);
+      if (bytes.includes(Buffer.from('BSJB'))) add('.NET metadata signature BSJB present; confirm with a managed-assembly inspector');
+    }
+  }
+  if (bytes.length >= 4 && bytes.subarray(0, 4).equals(Buffer.from([0xfe, 0xed, 0xfa, 0xce]))) add('Mach-O 32-bit big-endian magic');
+  if (bytes.length >= 4 && bytes.subarray(0, 4).equals(Buffer.from([0xfe, 0xed, 0xfa, 0xcf]))) add('Mach-O 64-bit big-endian magic');
+  if (bytes.length >= 4 && bytes.subarray(0, 4).equals(Buffer.from([0xce, 0xfa, 0xed, 0xfe]))) add('Mach-O 32-bit little-endian magic');
+  if (bytes.length >= 4 && bytes.subarray(0, 4).equals(Buffer.from([0xcf, 0xfa, 0xed, 0xfe]))) add('Mach-O 64-bit little-endian magic');
+  const signatures: [string, string][] = [['27051956', 'U-Boot uImage'], ['d00dfeed', 'Flattened device tree'], ['68737173', 'SquashFS little-endian'], ['1985', 'Possible JFFS2 marker'], ['55424923', 'UBI marker'], ['070701', 'newc CPIO']];
+  const scanLimit = Math.min(bytes.length, 2 * 1024 * 1024);
+  for (const [hex, label] of signatures) {
+    const needle = Buffer.from(hex, 'hex');
+    const offset = bytes.subarray(0, scanLimit).indexOf(needle);
+    if (offset >= 0) rows.push({ category: 'signatures', path: relativePath, value: `${label} signature at offset 0x${offset.toString(16)}` });
+  }
+  if (extname(path).toLowerCase() === '.asar' && bytes.length >= 8) {
+    let header: any;
+    for (const start of [8, 12, 16, 20]) {
+      if (start > bytes.length) continue;
+      const jsonLength = bytes.readUInt32LE(start - 4);
+      if (jsonLength <= 0 || jsonLength > Math.min(bytes.length - start, 8 * 1024 * 1024)) continue;
+      try {
+        const candidate = JSON.parse(bytes.subarray(start, start + jsonLength).toString('utf8'));
+        if (candidate && typeof candidate.files === 'object') { header = candidate; break; }
+      } catch { /* try the next Pickle header layout */ }
+    }
+    if (header) {
+      let entries = 0;
+      const visit = (node: any, prefix = '') => {
+        for (const [name, entry] of Object.entries(node?.files ?? {}) as [string, any][]) {
+          if (rows.length >= 20_000) return;
+          const entryPath = prefix ? `${prefix}/${name}` : name;
+          rows.push({ category: 'archive', path: relativePath, value: `asar entry ${entryPath}${entry?.unpacked ? ' (unpacked)' : ''}` });
+          entries++;
+          visit(entry, entryPath);
+        }
+      };
+      visit(header);
+      rows.push({ category: 'metadata', path: relativePath, value: `ASAR header parsed; ${entries} entries` });
+    } else rows.push({ category: 'signatures', path: relativePath, value: 'ASAR-like archive recognized but its header layout was not parsed' });
+  }
+  if (bytes.length > 22) {
+    const seenZipNames = new Set<string>();
+    let localOffset = 0;
+    for (let i = 0; i < 20_000 && localOffset + 30 <= bytes.length; i++) {
+      if (bytes.readUInt32LE(localOffset) !== 0x04034b50) break;
+      const compressedSize = bytes.readUInt32LE(localOffset + 18);
+      const nameLength = bytes.readUInt16LE(localOffset + 26);
+      const extraLength = bytes.readUInt16LE(localOffset + 28);
+      const name = bytes.subarray(localOffset + 30, localOffset + 30 + nameLength).toString('utf8');
+      if (!name || localOffset + 30 + nameLength + extraLength > bytes.length) break;
+      seenZipNames.add(name);
+      rows.push({ category: 'archive', path: relativePath, value: `ZIP local entry ${name}` });
+      if (!compressedSize) break;
+      localOffset += 30 + nameLength + extraLength + compressedSize;
+    }
+    const start = Math.max(0, bytes.length - 65_557);
+    const eocd = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]), bytes.length - 1);
+    if (eocd >= start && eocd + 22 <= bytes.length) {
+      const count = bytes.readUInt16LE(eocd + 10);
+      let offset = bytes.readUInt32LE(eocd + 16);
+      for (let i = 0; i < count && i < 20_000 && offset + 46 <= bytes.length; i++) {
+        if (bytes.readUInt32LE(offset) !== 0x02014b50) break;
+        const nameLength = bytes.readUInt16LE(offset + 28);
+        const extraLength = bytes.readUInt16LE(offset + 30);
+        const commentLength = bytes.readUInt16LE(offset + 32);
+        const name = bytes.subarray(offset + 46, offset + 46 + nameLength).toString('utf8');
+        if (name && !seenZipNames.has(name)) rows.push({ category: 'archive', path: relativePath, value: `ZIP entry ${name}` });
+        offset += 46 + nameLength + extraLength + commentLength;
+      }
+    }
+  }
+  return rows;
+}
+
+async function findProviders(): Promise<{ name: string; path: string }[]> {
+  const dirs = (process.env.PATH ?? '').split(process.platform === 'win32' ? ';' : ':').filter(Boolean);
+  return (await Promise.all(PROVIDERS.map(async (name) => {
+    for (const dir of dirs) {
+      const path = join(dir, process.platform === 'win32' ? `${name}.exe` : name);
+      try { await access(path); return { name, path }; } catch { /* try next directory */ }
+    }
+    return undefined;
+  }))).filter((provider): provider is { name: string; path: string } => provider !== undefined);
+}
+
+const SCAN_PATTERNS: [string, RegExp][] = [
+  ['modules', /\/\/#region\s+([^\r\n]+)/g],
+  ['ipc', /["'`]([a-z][a-zA-Z0-9_-]*:[a-zA-Z0-9_-]+)["'`]/g],
+  ['endpoints', /https?:\/\/[a-zA-Z0-9._~:/?#\[\]@!$&'()*+,;=%-]+/g],
+  ['crypto', /\b(?:safeStorage|pbkdf2|scrypt|AES-(?:128|192|256)-(?:GCM|CBC|CTR)|SHA-(?:1|256|384|512)|Ed25519|ES256|X25519|encrypt|decrypt|keychain|credential(?:s)?)\b/gi],
+  ['process', /\b(?:spawn|execFile|execSync|child_process|fork|ProcessBuilder)\b/g],
+  ['sandbox', /\b(?:sandbox|seatbelt|AppArmor|seccomp|cgroup|userns|contextIsolation|nodeIntegration|connect-src)\b/gi],
+  ['updater', /\b(?:autoUpdater|electron-updater|updateServer|updateURL|latest\.yml|app-update\.yml)\b/gi],
+  ['secrets', /\b(?:api[_-]?key|client[_-]?secret|access[_-]?token|private[_-]?key|password)\b/gi]
+];
+
+async function hashPath(path: string): Promise<string> {
+  const hash = createHash('sha256');
+  for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
+  return hash.digest('hex');
+}
+
+async function readPrefix(path: string, length: number): Promise<Buffer> {
+  const handle = await open(path, 'r');
+  try {
+    const buffer = Buffer.alloc(length);
+    const { bytesRead } = await handle.read(buffer, 0, length, 0);
+    return buffer.subarray(0, bytesRead);
+  } finally { await handle.close(); }
+}
+
+function redactEndpoint(value: string): string {
+  try {
+    const url = new URL(value);
+    if (url.username) url.username = '[REDACTED]';
+    if (url.password) url.password = '[REDACTED]';
+    for (const key of [...url.searchParams.keys()]) if (/(token|secret|password|api[-_]?key|auth|signature|^sig$|^code$)/i.test(key)) url.searchParams.set(key, '[REDACTED]');
+    if (url.hash) url.hash = '[REDACTED]';
+    return url.toString();
+  } catch { return value.slice(0, 500); }
+}
+
+function lineStarts(text: string): number[] {
+  const starts = [0];
+  for (let i = 0; i < text.length; i++) if (text.charCodeAt(i) === 10) starts.push(i + 1);
+  return starts;
+}
+
+function lineAt(starts: number[], offset: number): number {
+  let low = 0, high = starts.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (starts[mid] <= offset) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
+async function generateMap(workspace: ReWorkspace, extractedDir: string | undefined, force: boolean): Promise<ReMapManifest> {
+  const startedAt = performance.now();
+  const mapDir = join(workspace.dir, MAP_DIR);
+  await mkdir(mapDir, { recursive: true });
+  const root = resolve(extractedDir ?? workspace.manifest.sample.path);
+  const rootInfo = await stat(root);
+  const files = rootInfo.isDirectory() ? await walk(root) : [root];
+  const signatures = new Map<string, string>();
+  const digests = new Map<string, string>();
+  const metadata = await Promise.all(files.map(async (path) => {
+    const info = await stat(path);
+    const rel = rootInfo.isDirectory() ? relative(root, path) : basename(path);
+    const digest = !rootInfo.isDirectory() && resolve(path) === resolve(workspace.manifest.sample.path) ? workspace.manifest.sample.sha256 : await hashPath(path);
+    digests.set(rel, digest);
+    const signature = `${info.size}\0${digest}`;
+    signatures.set(rel, signature);
+    return `${rel}\0${signature}`;
+  }));
+  const fingerprint = createHash('sha256').update(metadata.sort().join('\n')).digest('hex');
+  const coveragePath = join(mapDir, 'coverage.json');
+  let previous: ReMapManifest | undefined;
+  try { previous = JSON.parse(await readFile(coveragePath, 'utf8')) as ReMapManifest; } catch { /* first scan */ }
+  let priorFiles: Record<string, CachedFileScan> = {};
+  try {
+    const cache = JSON.parse(await readFile(join(mapDir, 'file-cache.json'), 'utf8')) as { root: string; entries: Record<string, CachedFileScan> };
+    if (cache.root === root) priorFiles = cache.entries;
+  } catch { /* no reusable per-file results */ }
+  const providers = await findProviders();
+  let oldProviderRows = '';
+  try { oldProviderRows = await readFile(join(mapDir, 'providers.jsonl'), 'utf8'); } catch { /* no prior provider inventory */ }
+  const currentProviderRows = providers.map((provider) => `${provider.name}: ${provider.path}`).sort().join('\n');
+  const priorProviderRows = oldProviderRows.split('\n').filter(Boolean).map((line) => {
+    try { return (JSON.parse(line) as ReMapRow).value; } catch { return ''; }
+  }).filter(Boolean).sort().join('\n');
+  const expectedArtifacts = new Set(['map.md', 'coverage.json', 'file-cache.json', ...(providers.length ? ['providers.jsonl'] : [])]);
+  for (const file of Object.values(priorFiles)) for (const row of file.rows) expectedArtifacts.add(`${row.category}.jsonl`);
+  let artifactsExist = true;
+  for (const artifact of expectedArtifacts) try { await access(join(mapDir, artifact)); } catch { artifactsExist = false; break; }
+  if (!force && artifactsExist && previous?.scanner_version === SCANNER_VERSION && previous.sample_sha256 === workspace.manifest.sample.sha256 && previous.extracted_fingerprint === fingerprint && priorProviderRows === currentProviderRows) return { ...previous, elapsed_ms: performance.now() - startedAt, reused_files: previous.files_scanned, reanalyzed_files: 0, cache_hit: true };
+  const nextFiles: Record<string, CachedFileScan> = {};
+  const rows = new Map<string, ReMapRow[]>();
+  const add = (category: string, row: ReMapRow) => {
+    const values = rows.get(category) ?? [];
+    if (values.length < MAX_CATEGORY_ROWS) values.push(row);
+    rows.set(category, values);
+  };
+  const formats = new Map<string, number>();
+  const textFiles: string[] = [];
+  const matches = new Map<string, number>();
+  let skippedLargeText = 0;
+  let hasElectronPackage = false;
+  let hasDotnetMetadata = false;
+  let packageJsonFiles = 0;
+  let malformedPackageJsonFiles = 0;
+  let reusedFiles = 0;
+  let reanalyzedFiles = 0;
+  for (const path of files) {
+    const info = await stat(path);
+    const relativePath = rootInfo.isDirectory() ? relative(root, path) : basename(path);
+    const signature = signatures.get(relativePath)!;
+    const cached = !force ? priorFiles[relativePath] : undefined;
+    if (cached?.signature === signature) {
+      reusedFiles++;
+      cached.rows.forEach((row) => add(row.category, row));
+      formats.set(cached.format, (formats.get(cached.format) ?? 0) + 1);
+      if (cached.textScanned) textFiles.push(path);
+      if (cached.tooLarge) skippedLargeText++;
+      for (const [category, count] of Object.entries(cached.matches)) matches.set(category, (matches.get(category) ?? 0) + count);
+      hasElectronPackage ||= cached.electron;
+      hasDotnetMetadata ||= cached.dotnet;
+      if (cached.packageJson) packageJsonFiles++;
+      if (cached.malformedPackageJson) malformedPackageJsonFiles++;
+      nextFiles[relativePath] = cached;
+      continue;
+    }
+    reanalyzedFiles++;
+    const before = new Map([...rows].map(([category, categoryRows]) => [category, categoryRows.length]));
+    const matchedBefore = new Map(matches);
+    let isTextScanned = false;
+    let tooLarge = false;
+    let hasElectron = false;
+    let isDotnet = false;
+    let isPackageJson = false;
+    let malformedPackageJson = false;
+    const digest = digests.get(relativePath)!;
+    const ext = extname(path).toLowerCase();
+    const textLike = TEXT_EXTENSIONS.has(ext) || basename(path) === 'package.json';
+    const readLimit = textLike ? MAX_TEXT_BYTES : 2 * 1024 * 1024;
+    const bytes = info.size <= readLimit ? await readFile(path) : await readPrefix(path, readLimit);
+    const format = identifyFormat(path, bytes.subarray(0, 16));
+    formats.set(format, (formats.get(format) ?? 0) + 1);
+    executableMetadata(path, bytes, relativePath).forEach((row) => add(row.category, row));
+    if (['.dll', '.exe'].includes(extname(path).toLowerCase()) && bytes.includes(Buffer.from('BSJB'))) hasDotnetMetadata = isDotnet = true;
+    add('files', { category: 'files', path: relativePath, value: `${format}; ${info.size} bytes; sha256 ${digest}` });
+    if (info.size > MAX_TEXT_BYTES && textLike) { skippedLargeText++; tooLarge = true; if (basename(path) === 'package.json') { isPackageJson = true; malformedPackageJson = true; packageJsonFiles++; malformedPackageJsonFiles++; } }
+    else if (TEXT_EXTENSIONS.has(extname(path).toLowerCase()) || basename(path) === 'package.json') {
+    isTextScanned = true;
+    textFiles.push(path);
+    const text = bytes.toString('utf8');
+    const lineOffsets = lineStarts(text);
+    for (const [category, pattern] of SCAN_PATTERNS) {
+      pattern.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = pattern.exec(text)) !== null) {
+        const value = match[1] ?? match[0];
+        add(category, { category, path: relativePath, line: lineAt(lineOffsets, match.index), value: category === 'endpoints' ? redactEndpoint(value) : value.slice(0, 500) });
+        matches.set(category, (matches.get(category) ?? 0) + 1);
+      }
+    }
+    if (basename(path) === 'package.json') {
+      isPackageJson = true;
+      packageJsonFiles++;
+      try {
+        const pkg = JSON.parse(text);
+        hasElectronPackage ||= hasElectron = Boolean(pkg.dependencies?.electron || pkg.devDependencies?.electron);
+        for (const [name, version] of Object.entries(pkg.dependencies ?? {})) {
+          add('deps', { category: 'deps', path: relativePath, value: `${name}@${String(version)}` });
+          matches.set('deps', (matches.get('deps') ?? 0) + 1);
+        }
+      } catch { malformedPackageJson = true; malformedPackageJsonFiles++; /* malformed package files remain listed in the inventory */ }
+    }
+    }
+    const fileRows = [...rows].flatMap(([category, categoryRows]) => categoryRows.slice(before.get(category) ?? 0));
+    const fileMatches: Record<string, number> = {};
+    for (const [category, count] of matches) {
+      const added = count - (matchedBefore.get(category) ?? 0);
+      if (added > 0) fileMatches[category] = added;
+    }
+    nextFiles[relativePath] = { signature, format, rows: fileRows, textScanned: isTextScanned, tooLarge, packageJson: isPackageJson, malformedPackageJson, matches: fileMatches, electron: hasElectron, dotnet: isDotnet };
+  }
+  await writeFile(join(mapDir, 'file-cache.json'), JSON.stringify({ root, entries: nextFiles }, null, 2) + '\n');
+  const suggestions = new Set<string>();
+  if ([...formats.keys()].some((format) => /APK/.test(format))) suggestions.add('apk-analyzer');
+  if (hasDotnetMetadata) suggestions.add('dotnet-inspector');
+  if ([...formats.keys()].some((format) => /ELF|PE|Mach-O/.test(format)) && !hasDotnetMetadata) suggestions.add('native-static');
+  if ([...formats.keys()].some((format) => /Electron ASAR/.test(format)) || hasElectronPackage) suggestions.add('js-electron-inspector');
+  const knownExecutable = [...formats.keys()].some((format) => /^(ELF|PE|Mach-O)$/.test(format));
+  if (!knownExecutable && [...files].some((path) => ['.bin', '.img', '.fw'].includes(extname(path).toLowerCase()))) suggestions.add('firmware-extractor');
+  if ([...formats.keys()].some((format) => /Unknown/.test(format)) && suggestions.size === 0) suggestions.add('binary-triage');
+  const hasBinaryInputs = [...formats.keys()].some((format) => !['Text/source', 'Unknown'].includes(format));
+  const fallbackSuggestion = hasBinaryInputs ? 'binary-triage' : 'none (source-level target; no RE specialist needed)';
+  providers.forEach((provider) => add('providers', { category: 'providers', path: 'PATH', value: `${provider.name}: ${provider.path}` }));
+  const checks: ReMapCheck[] = [{ id: 'file-inventory', status: files.length ? 'FOUND' : 'NOT_FOUND', scanned_files: files.length, findings: files.length }];
+  for (const id of ['modules', 'ipc', 'endpoints', 'crypto', 'process', 'sandbox', 'updater', 'secrets', 'deps']) {
+    const eligibleFiles = id === 'deps' ? packageJsonFiles : textFiles.length;
+    const uncertain = skippedLargeText > 0 || (id === 'deps' && malformedPackageJsonFiles > 0);
+    const status = !eligibleFiles ? 'NOT_CHECKED' : (matches.get(id) ?? 0) ? 'FOUND' : uncertain ? 'INCONCLUSIVE' : 'NOT_FOUND';
+    const reason = !eligibleFiles ? (id === 'deps' ? 'No package.json was available for dependency inventory.' : 'No supported text or source inputs were available.') : uncertain ? `${skippedLargeText} oversized text file(s)${id === 'deps' ? `, ${malformedPackageJsonFiles} malformed package manifest(s)` : ''}.` : undefined;
+    checks.push({ id, status, scanned_files: id === 'deps' ? packageJsonFiles + malformedPackageJsonFiles : textFiles.length, findings: matches.get(id) ?? rows.get(id)?.length ?? 0, ...(reason ? { reason } : {}) });
+  }
+  const structuralRows = (rows.get('metadata')?.length ?? 0) + (rows.get('signatures')?.length ?? 0);
+  const binaryInputs = [...formats.keys()].some((format) => !['Text/source', 'Unknown'].includes(format));
+  checks.push({ id: 'structural-metadata', status: structuralRows ? 'FOUND' : binaryInputs ? 'INCONCLUSIVE' : 'NOT_CHECKED', scanned_files: files.length, findings: structuralRows, ...(!structuralRows && binaryInputs ? { reason: 'No supported header/signature record was extracted from the recognized binary inputs.' } : {}) });
+  const archiveRows = rows.get('archive')?.length ?? 0;
+  const archiveInputs = [...formats.keys()].some((format) => /ZIP|ASAR/.test(format));
+  checks.push({ id: 'archive-entries', status: archiveRows ? 'FOUND' : archiveInputs ? 'INCONCLUSIVE' : 'NOT_CHECKED', scanned_files: files.length, findings: archiveRows, ...(!archiveRows && archiveInputs ? { reason: 'Archive type was recognized, but no supported entry listing was extracted.' } : {}) });
+  checks.push({ id: 'decompilation', status: 'NOT_CHECKED', scanned_files: 0, findings: 0, reason: 'Use a specialist skill and an available decompiler provider.' });
+  checks.push({ id: 'call-flow', status: 'NOT_CHECKED', scanned_files: 0, findings: 0, reason: 'The static map does not build call graphs; trace relevant paths with a parser, decompiler, or specialist tool.' });
+  checks.push({ id: 'data-flow', status: 'NOT_CHECKED', scanned_files: 0, findings: 0, reason: 'The static map does not track values across functions or process boundaries.' });
+  checks.push({ id: 'runtime-behavior', status: 'NOT_CHECKED', scanned_files: 0, findings: 0, reason: 'The static map never executes or instruments the target.' });
+  checks.push({ id: 'provider-detection', status: providers.length ? 'FOUND' : 'NOT_FOUND', scanned_files: PROVIDERS.length, findings: providers.length });
+  for (const entry of await readdir(mapDir)) if (entry.endsWith('.jsonl')) await unlink(join(mapDir, entry));
+  for (const [category, categoryRows] of rows) await writeFile(join(mapDir, `${category}.jsonl`), categoryRows.map((row) => JSON.stringify(row)).join('\n') + '\n');
+  const allRows = [...rows.values()].flat();
+  const digestRows = [...rows].flatMap(([category, categoryRows]) => categoryRows.slice(0, category === 'files' ? 20 : 8));
+  const digest = [
+    `# RE map: ${basename(workspace.manifest.sample.path)}`, '', `Sample SHA-256: ${workspace.manifest.sample.sha256}`, `Input: ${root}`, `Files scanned: ${files.length}`, `Scanner version: ${SCANNER_VERSION}`, '',
+    '## Coverage', '', '| Check | Status | Files | Findings |', '|---|---:|---:|---:|', ...checks.map((check) => `| ${check.id} | ${check.status} | ${check.scanned_files} | ${check.findings} |`), '',
+    'NOT_FOUND means supported inputs were scanned without a matching pattern; it does not prove behavior is absent.',
+    'NOT_CHECKED means this map did not perform that analysis. Use specialist skills for deeper static, decompilation, or runtime analysis.', '', '## File types', '',
+    ...[...formats].sort(([a], [b]) => a.localeCompare(b)).map(([format, count]) => `- ${format}: ${count}`), '',
+    `Suggested skills: ${[...suggestions].join(', ') || fallbackSuggestion}`, '', `## Findings (${allRows.length})`, '',
+    ...digestRows.map((row) => `- ${row.category}: ${row.value} (${row.path}${row.line ? `:${row.line}` : ''})`),
+    ...(allRows.length > digestRows.length ? [`- … ${allRows.length - digestRows.length} additional rows are in the JSONL artifacts`] : []), ''
+  ].join('\n');
+  await writeFile(join(mapDir, 'map.md'), digest);
+  const result: ReMapManifest = { schema_version: 1, scanner_version: SCANNER_VERSION, sample_sha256: workspace.manifest.sample.sha256, extracted_root: rootInfo.isDirectory() ? root : null, extracted_fingerprint: fingerprint, generated_at: new Date().toISOString(), files_scanned: files.length, elapsed_ms: performance.now() - startedAt, reused_files: reusedFiles, reanalyzed_files: reanalyzedFiles, formats: [...formats.keys()].sort(), suggested_skills: [...suggestions].length ? [...suggestions] : hasBinaryInputs ? ['binary-triage'] : [], checks };
+  await writeFile(coveragePath, JSON.stringify(result, null, 2) + '\n');
+  return result;
+}
+
+/** Run or reuse the cheap static map for a sample and optional extracted directory. */
+export async function createReMap(project: string, samplePath: string, extractedDir?: string, options: { force?: boolean } = {}): Promise<{ workspace: ReWorkspace; manifest: ReMapManifest }> {
+  const startedAt = performance.now();
+  let workspaceManifest: ReWorkspace['manifest'] | undefined;
+  try {
+    const manifest = await readReManifest(samplePath);
+    const resolved = resolve(samplePath);
+    if (manifest.schema_version === 1 && manifest.sample?.sha256 && basename(resolved) === manifest.sample.sha256 && basename(dirname(resolved)) === 're') workspaceManifest = manifest;
+  } catch { /* the argument may be a sample path */ }
+  let workspace: ReWorkspace;
+  if (workspaceManifest) {
+    workspace = { dir: resolve(samplePath), manifest: workspaceManifest };
+    const integrity = await verifySampleUnchanged(workspace.dir);
+    if (!integrity.unchanged) throw new Error(`sample hash changed since this workspace was created (${integrity.after ?? 'unavailable'}); initialize a new workspace before mapping`);
+  } else workspace = await openReWorkspace(project, samplePath);
+  const manifest = await generateMap(workspace, extractedDir, options.force ?? false);
+  const cacheHit = manifest.cache_hit;
+  const saved: ReMapManifest = { ...manifest, elapsed_ms: performance.now() - startedAt };
+  delete saved.cache_hit;
+  await writeFile(join(workspace.dir, MAP_DIR, 'coverage.json'), JSON.stringify(saved, null, 2) + '\n');
+  return { workspace, manifest: { ...saved, ...(cacheHit ? { cache_hit: true } : {}) } };
+}

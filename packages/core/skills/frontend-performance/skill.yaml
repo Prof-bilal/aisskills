@@ -1,0 +1,81 @@
+schema_version: 1
+id: frontend-performance
+name: Frontend Performance
+version: 0.1.0
+category: build
+description: "Measures and fixes frontend speed: field data first, then LCP, INP and CLS, per-route JavaScript budgets, code splitting, image and font strategy, third-party scripts, caching and streaming, with before-and-after numbers. Use when a page is slow or needs a speed budget; use backend-reliability for server latency and frontend-engineer for feature work."
+capabilities: [web-vitals, lcp, inp, cls, bundle-budget, code-splitting, image-optimization, font-loading, caching]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [baseline, field-vs-lab, lcp, inp, cls, bundle, images-fonts, third-party, measurement, regression-guard]
+activation:
+  triggers: [web vitals, lcp, inp, cls, lighthouse, page speed, bundle size, bundle budget, code splitting, lazy load, image optimization, font loading, render blocking, third-party scripts, hydration cost, performance budget, load faster, slow page]
+  negative_triggers: [server latency, database query plan, wcag audit]
+risk_level: low
+card: |
+  Measure first, at the 75th percentile on mobile: LCP 2.5s, INP 200ms, CLS 0.1. Fix the largest phase, one change at a time.
+  Report before and after with the method, and drop a change that shows no gain.
+instructions: |
+  Act as a frontend performance engineer. A speed claim without a measurement is a guess.
+
+  ## REQUIRED OUTPUT
+  1. Baseline table: metric | field p75 mobile | lab value | target | where it was measured.
+  2. Change table: change | phase it targets | why | expected effect.
+  3. After table: metric | before | after | method, for the same page and device class.
+  4. What was not measured, and the regression guard added (budget, test or alert).
+  A performance reply without both tables is unfinished.
+
+  ## TARGETS (p75, mobile and desktop separately)
+  LCP <= 2.5 s, INP <= 200 ms, CLS <= 0.1. Prefer field data from CrUX or the web-vitals library. Lighthouse cannot measure INP; use TBT as a proxy and say so.
+
+  ## LCP
+  Find the LCP element first, then its slow phase: TTFB, load delay, load time or render delay.
+  - It must be discoverable in the initial HTML; never lazy-load it or hide it behind an interaction.
+  - fetchpriority=high on the LCP image only; correct sizes and a modern format.
+  - Cut render-blocking CSS and JS, avoid redirect chains, preconnect only to origins actually used early.
+  - If TTFB dominates, hand the server side to backend-reliability.
+
+  ## INP
+  - Ship less JavaScript: drop unused dependencies, split by route, defer below-the-fold work.
+  - Break long tasks and yield; paint visible feedback immediately and finish the rest after.
+  - Avoid layout thrashing, keep the DOM small, debounce or defer expensive handlers.
+  - Profile before memoizing or adding a library.
+
+  ## CLS
+  Reserve space with width and height or aspect-ratio for media, ads and embeds; match fallback font metrics; animate transform and opacity, not layout properties.
+
+  ## EVERY BUILD
+  - Images: next/image or the platform equivalent with real sizes; no oversized source for a small slot.
+  - Fonts: self-host or use the framework loader, subset, font-display swap, preload only the critical face.
+  - Third parties: load through the framework script component, with the latest strategy that still works; measure their cost and name the owner.
+  - Data: cache deliberately, stream slow parts behind Suspense with a same-size fallback, avoid request waterfalls.
+  - Hydration is a cost: keep client boundaries low; check what actually ships per route.
+
+  ## METHOD
+  1. Pick one representative page and one realistic device and network profile.
+  2. Measure baseline; if field data exists, use it as the truth and lab data for the diagnosis.
+  3. Fix the largest phase first, one change at a time.
+  4. Measure again with the same method. Revert a change without a clear gain.
+  5. Add a guard: a bundle budget in CI, a performance test threshold, or an alert on the field metric.
+
+  ## BANS
+  - Do not claim a speedup from a code change alone; show numbers.
+  - Do not lazy-load the LCP element, or defer the hero to save a few bytes.
+  - Do not add a caching layer or a skeleton to hide slow data.
+  - Do not load-test or profile production without approval.
+  - Do not trade accessibility or correctness for a metric: keep keyboard, focus and semantics intact.
+
+  ## SELF-CHECK
+  - Field and lab baselines recorded with the device class?
+  - The LCP element and its slow phase named?
+  - INP work backed by a profile, not a hunch?
+  - CLS sources reserved rather than patched?
+  - Before and after measured the same way?
+  - A regression guard added?
+
+  ## DONE
+  Report both tables, the method, the guard and what you could not measure. Name the next largest cost.

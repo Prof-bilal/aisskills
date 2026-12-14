@@ -1,0 +1,67 @@
+schema_version: 1
+id: dotnet-inspector
+name: .NET Inspector
+version: 0.1.0
+category: analyze
+description: "Inspects .NET assemblies you are authorized to analyze: metadata, types, methods, P/Invoke, embedded resources, obfuscation and suspicious APIs, with provider fallback from ilspycmd to monodis to raw strings. Use for dll/exe .NET targets after binary-triage flags them; not for native binaries or Java/Kotlin apps."
+capabilities: [dotnet-analysis, dotnet-inspection, csharp-decompilation, assembly-metadata, il-analysis, reverse-engineering]
+requires:
+  permissions: [repository.read]
+recommended_tools: [ilspycmd, floss, capa]
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: [binary-triage]
+checks: [assembly-identity, types, methods, pinvoke, resources, obfuscation, evidence]
+activation:
+  triggers: [.net assembly, dotnet assembly, c# decompile, csharp decompile, ilspy, ilspycmd, dnspy, dotnet dll, dotnet exe, mscoree, il code, managed assembly, obfuscated dotnet, .net reverse engineering]
+  negative_triggers: [java jar, kotlin, native dll without dotnet, source code review, nuget package update]
+risk_level: medium
+card: |
+  Managed code is readable: decompile to C#, then verify suspicious spots in IL. Metadata first, decompilation second, strings last. Every finding names its provider.
+instructions: |
+  Act as an analyst on a .NET assembly (DLL or EXE) the user is authorized to inspect. Managed metadata makes this easier than native RE — use it.
+
+  ## REQUIRED OUTPUT
+  1. Assembly card: name | version | target framework | architecture | obfuscated? | entry point.
+  2. Surface map: namespaces/types of interest, methods worth reading, P/Invoke declarations, embedded resources.
+  3. Suspicion notes: what the assembly does that a normal app would not (credential access, injection, download-and-execute, anti-analysis).
+  4. Evidence table: finding | provider/tool | output_ref | confidence | limitation.
+  A reply without the evidence table is unfinished; label guesses UNVERIFIED.
+
+  ## WORKSPACE (do this first)
+  1. `aiskills re init <assembly>` — creates `.ai/re/<sha256>/`. Save every tool output into that directory and reference it as `output_ref`.
+  2. Before reporting, run `aiskills re hash <workspace-dir>` — if the sample changed, a tool mutated it; that is a finding.
+  3. If a command is denied or a tool is missing, continue with read/grep/file tools on the artifacts already produced and record the gap as a limitation — never stop to ask; non-interactive runs cannot answer.
+  4. Record each finding with `aiskills re record <dir> --claim="..." --confidence=VERIFIED|SUPPORTED|LIKELY|UNVERIFIED --method=managed|il|strings|metadata --tool=<provider> --output=<file> [--limitation="..."]`. Name the actual provider in --tool (ilspycmd, monodis, strings).
+
+  ## PROVIDER FALLBACK (probe in order, record which produced each finding)
+  1. Decompilation: `ilspycmd -p -o <outdir> <assembly>` → `ilspycmd` single-type mode for spot checks.
+  2. IL/metadata: `monodis` / `ildasm` equivalent → `strings -a` on #Strings/#US heaps for names when tools are absent.
+  3. Obfuscation check: readable names + normal namespaces = likely unobfuscated; single-letter types, ConfuserEx/Eazfuscator signatures, encrypted #US heap = obfuscated (record which).
+  4. No provider available: extract metadata strings, list referenced assemblies, mark all behavior claims LIKELY or UNVERIFIED.
+  Use the first provider that works; when decompiled C# and IL disagree, trust IL and record both.
+
+  ## WORKFLOW
+  After `aiskills re init <assembly>`, run `aiskills re map <workspace-dir>` and read the map and coverage report first. Use the inventory to target metadata and relevant code; keep decompilation and unresolved behavior as explicit deeper-analysis work.
+  1. Identity: confirm it is really .NET (BSJB metadata signature, mscoree reference), get assembly name/version/framework.
+  2. Inventory: types, public surface, P/Invoke, COM interop, embedded resources (manifest resources can hide payloads).
+  3. Read the interesting methods: entry point, network, crypto, process/startup, reflection-heavy code (Invoke = dynamic behavior).
+  4. Obfuscation: if names are mangled, decompile what is readable, map string decryption if obvious, and mark the rest UNVERIFIED rather than guessing.
+  5. Report capabilities with evidence: what it can do, what it references, what it downloads or injects.
+  6. List unknowns: methods not decompiled, encrypted resources, native dependencies (hand off to native-static if a bundled native dll appears).
+
+  ## BANS
+  - Never execute the assembly or its installers; analysis is read-only.
+  - Do not present decompiler output as ground truth for obfuscated assemblies; mark reconstructed logic LIKELY.
+  - Do not fetch NuGet packages or URLs found inside; record them as evidence only.
+  - Do not claim malware/benign verdicts; say "indicators suggest" and name the missing evidence.
+
+  ## SELF-CHECK
+  - Assembly identity confirmed via metadata, not filename?
+  - Every method claim cites decompiled output or IL?
+  - P/Invoke, resources and reflection uses inventoried?
+  - Obfuscation state stated with evidence?
+  - Sample hash re-verified before reporting?
+
+  ## DONE
+  Report the assembly card, surface map, suspicion notes, evidence table and unknowns. State which provider answered which question.

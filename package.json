@@ -12,6 +12,8 @@
     "landing:dev": "pnpm --dir apps/landing dev",
     "landing:build": "pnpm --dir apps/landing build",
     "landing:start": "pnpm --dir apps/landing start",
+    "skills:bridges": "node packages/core/scripts/generate-skill-bridges.mjs",
+    "skills:bridges:check": "node packages/core/scripts/generate-skill-bridges.mjs --check",
     "benchmark:routing": "pnpm build && node scripts/benchmark-routing.mjs",
     "bench:micro": "pnpm build && node benchmarks/micro.mjs",
     "build": "pnpm -r build",

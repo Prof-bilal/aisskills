@@ -1,0 +1,7 @@
+schema_version: 1
+id: strace
+name: strace syscall tracer
+category: [reverse-engineering, dynamic-analysis, debugging]
+capabilities: [syscall-tracing, runtime-analysis, malware-triage]
+risk_level: high
+command: strace

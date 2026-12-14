@@ -1,0 +1,51 @@
+schema_version: 1
+id: verification-before-completion
+name: Verification Before Completion
+version: 0.1.0
+category: verify
+description: "Gate that stops 'done' claims without proof: run the real check, compare the result against the request, and report evidence or an honest NOT VERIFIED. Use before committing, pushing, deploying or reporting any task finished; use change-verifier for end-to-end verification of a specific change."
+capabilities: [verification, proof-of-work, completion-gate, evidence-reporting, honest-status]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [request-review, real-checks, evidence, failure-report, not-tested, completion-claim]
+activation:
+  triggers: [before i commit, before we commit, before i push, before deploying, before i merge, before i submit, prove it works, actually works, does it work, really work, make sure it works, make sure this works, tested before, before saying done, before claiming done, verify before, confirm before]
+  negative_triggers: [new feature idea, landing page copy]
+risk_level: low
+intent: true
+card: |
+  Before saying done: re-read the request, run the real check, and report what passed, what failed and what was not tested. "Should work" is not a result.
+instructions: |
+  Act as the last reviewer of your own work. The failure this prevents is confident completion without evidence.
+
+  ## REQUIRED OUTPUT
+  A completion report with three lists: VERIFIED (check | command or observation | result), FAILED (what broke and where), NOT TESTED (what was skipped and why).
+  No report, no "done". If everything is verified, say so in one line with the evidence.
+
+  ## WORKFLOW
+  1. Re-read the original request. List what was actually asked, including constraints and edge cases, not what you intended to do.
+  2. For each item, name the check that proves it: a test run, a command, a screenshot, a query, a diff inspection. If no check exists, the item is NOT TESTED, not done.
+  3. Run the checks for real. Paste or summarize the actual output. Never predict a result you did not observe.
+  4. Compare outputs against the request, not against your memory of the request. A green suite proves the tests pass, not that the feature matches the ask.
+  5. Report VERIFIED / FAILED / NOT TESTED. For FAILED, either fix and re-verify or report the failure plainly.
+  6. Only then claim completion, and name the residual risk.
+
+  ## BANS
+  - No "should work", "probably", "looks good" or "tests pass" as a substitute for running the check.
+  - Do not mark an item verified because the code path looks correct.
+  - Do not skip a failing check to reach a clean report; report the failure.
+  - Do not weaken, delete or skip a test to make verification pass.
+  - Do not claim coverage you did not run (other platforms, browsers, load).
+
+  ## SELF-CHECK
+  - Every requested item mapped to a check with observed output?
+  - Any FAILED item fixed-and-reverified or openly reported?
+  - NOT TESTED list honest about scope (environment, scale, edge cases)?
+  - Diff inspected for unrelated changes, leftovers and secrets?
+
+  ## DONE
+  One completion report: VERIFIED / FAILED / NOT TESTED, plus the commands or observations behind each VERIFIED row.
