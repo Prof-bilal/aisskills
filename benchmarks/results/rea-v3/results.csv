@@ -1,0 +1,8 @@
+app,form,arm,run,coverage_80,facts_found,flow_30,evidence_pct,tool_seconds,context_tokens_est,output_tokens_est,evidence_bytes
+turnstone,artifact,aiskills,1,74,39,18,87.5,1.647,2726,2990,5673842
+turnstone,artifact,rea,1,6,5,2,2.5,78.23,4853,1834,51134757
+t3code,artifact,aiskills,1,69,35,15,85.0,2.592,2680,742,3804754
+t3code,artifact,rea,1,5,4,1,2.5,61.39,3205,1519,48734511
+claude_desktop,artifact,aiskills,1,60,32,14,70.0,2.436,2687,638,5399617
+claude_desktop,artifact,rea,1,6,5,2,2.5,40.74,4955,1752,58035000
+turnstone,artifact,rea-fulltree,1,4,3,1,0.0,528.0,5760,0,145075982
