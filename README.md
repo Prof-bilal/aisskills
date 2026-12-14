@@ -9,7 +9,7 @@ It is designed to work with coding agents already installed on your machine.
 
 ## Status
 
-`0.2.0-beta.3` is publicly available on npm under the `beta` channel. The
+`0.2.0-beta.4` is publicly available on npm under the `beta` channel. The
 packages are built, tested, audited, and verified through a clean install of
 the published CLI.
 
