@@ -108,6 +108,38 @@ An explicit selector overrides automatic routing. Unknown IDs fail with an error
 
 ## Reverse engineering
 
+For binaries, packages, firmware images and Electron apps you are authorized to
+inspect, the `reverse` pack provides nine skills routed by target type:
+`binary-triage` (identify first), `native-static` (ELF/PE/Mach-O),
+`dotnet-inspector`, `js-electron-inspector`, `apk-analyzer`,
+`firmware-extractor`, `runtime-observer` (gdb/strace/frida — warden policy
+required), `web-capture` (replayable page fixture) and `binary-diff`.
+
+Every analysis runs inside an evidence workspace at `.ai/re/<sample-sha256>/`
+with a manifest, notes and an append-only `evidence.jsonl` of typed records
+(VERIFIED / SUPPORTED / LIKELY / UNVERIFIED / CONTRADICTED). `aiskills verify`
+imports matching records automatically, so "prove it" checks cite the same
+evidence the analysis produced.
+
+```bash
+aiskills re init ./sample.bin            # open (or create) the workspace
+aiskills re hash <workspace-dir>         # confirm the sample never changed
+aiskills re record <workspace-dir> --claim="..." --confidence=VERIFIED \
+  --method=static --tool=radare2 --output=notes/extract.txt
+aiskills re list                         # all RE workspaces
+aiskills re show <workspace-dir>         # manifest + evidence records
+aiskills re map <workspace-dir> [--extracted=dir]   # syntax-level inventory
+```
+
+`re map` writes `map/{modules,ipc,endpoints,strings,prompts,deps,natives,
+providers}.jsonl` plus a `map.md` digest — a deterministic, zero-token scan of
+an extracted bundle (region markers, IPC channels, URLs, crypto strings,
+prompt templates, dependencies, bundled resources, PATH provider detection).
+Skills read the map first and only deep-read flagged regions. See
+[docs/RE-EFFICIENT-DESIGN.md](docs/RE-EFFICIENT-DESIGN.md).
+
+### OpenCode chat commands
+
 ### Problem
 
 A shipped Electron app hides its logic in a packed `.asar` file. Unpacking is slow,
