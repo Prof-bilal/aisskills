@@ -206,6 +206,44 @@ prompt templates, dependencies, bundled resources, PATH provider detection).
 Skills read the map first and only deep-read flagged regions. See
 [docs/RE-EFFICIENT-DESIGN.md](docs/RE-EFFICIENT-DESIGN.md).
 
+### Run `re map`
+
+```bash
+# 1. Unpack the shipped bundle (Electron example)
+npx @electron/asar extract ./app.asar ./app-extracted
+
+# 2. Scan it; this creates .ai/re/<sha256>/ and writes the map
+aiskills re map ./app.asar --extracted=./app-extracted
+
+# 3. Read the digest and the coverage report
+less .ai/re/<sha256>/map/map.md
+cat .ai/re/<sha256>/map/coverage.json
+```
+
+`re map` runs in process and needs no model call. To scan again, add `--force`;
+without it, an unchanged bundle reuses the cache. On a 155-file Electron app
+(201 KB, including a 120 KB minified bundle) it takes about 65 ms (30 ms when
+cached), peaks at 87.0 MB of RAM and writes a digest of about 1,794 tokens.
+
+### Pair `re map` with REA
+
+Use `re map` as a pre-filter for a deeper analyzer. Run REA
+(`https://github.com/morluto/rea`) on `package.json` and only the files the map
+flags, for example the main process and the preload script:
+
+```bash
+rea analyze-javascript-application --source-path ./app-extracted/package.json
+rea analyze-javascript-application --source-path ./app-extracted/main.js
+rea analyze-javascript-application --source-path ./app-extracted/preload.js
+```
+
+Pass one `--source-path` per file; run `rea analyze-javascript-application --help`
+for the flags of your REA version. On the same 155-file app with REA 7.1.0, the
+pairing was 5.1× faster (11.21 s → 2.21 s), used 38% less peak RAM
+(433.9 MB → 267.7 MB) and produced a 13.1× smaller complete Evidence set
+(15.78M → 1.20M tokens), while Electron IPC and `contextBridge` recovery stayed
+intact.
+
 ### OpenCode chat commands
 
 The repository includes an OpenCode MCP configuration and a `/aiskill` command.
