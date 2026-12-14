@@ -1,0 +1,18 @@
+{
+  "name": "aiskill",
+  "version": "0.2.0",
+  "description": "AI Skills catalog with automatic routing and explicit skill selection.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "AI Skills",
+    "shortDescription": "Route tasks to the right AI Skills workflow.",
+    "longDescription": "Discover the AI Skills catalog in Codex and use the connected AI Skills MCP server for automatic or explicit routing.",
+    "developerName": "AI Skills",
+    "category": "Productivity",
+    "capabilities": ["Instructions", "MCP server"],
+    "defaultPrompt": [
+      "Route this task through AI Skills.",
+      "Use the matching AI Skills workflow for this task."
+    ]
+  }
+}

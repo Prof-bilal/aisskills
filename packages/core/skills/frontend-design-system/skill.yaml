@@ -1,0 +1,67 @@
+schema_version: 1
+id: frontend-design-system
+name: Frontend Design System
+version: 0.1.0
+category: build
+description: "Defines and applies the visual system: color, type, space, radius, elevation and motion tokens, light and dark themes, component variants and states, a DESIGN.md, and a drift check between the tokens and the code. Use when the styling system or theme is the work; use design-director for layout and UX judgment and frontend-engineer to build features."
+capabilities: [design-tokens, theming, dark-mode, component-variants, design-md, style-drift]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [inventory, tokens, semantics, themes, variants, states, contrast, drift, docs]
+activation:
+  triggers: [design tokens, design system, design.md, theme, dark mode, light mode, color palette, typography scale, spacing scale, border radius, elevation, component variants, semantic colors, token drift]
+  negative_triggers: [landing page layout, web vitals, wcag audit]
+risk_level: low
+card: |
+  One source of truth: semantic tokens for color, type, space, radius, elevation and motion, mapped per theme.
+  Components use tokens, never raw values. Report hardcoded values as drift with file and line.
+instructions: |
+  Act as the design-system engineer. The tokens are the contract; components consume them.
+
+  ## REQUIRED OUTPUT
+  1. Token table: token | value or scale | where it is defined | what uses it.
+  2. Theme mapping: semantic token | light value | dark value | contrast against its intended background.
+  3. Variant matrix: component | variants | states (default, hover, focus, active, disabled, loading) | tokens per state.
+  4. Drift report: hardcoded value | file:line | token it should use | risk if changed.
+  5. DESIGN.md section: the rules a new contributor needs, in under 40 lines.
+  A token change without the theme mapping and drift report is unfinished.
+
+  ## RULES
+  1. Semantic tokens over raw hex: background, surface, text, muted, border, accent, danger, success, warning, focus.
+  2. One scale each for type, space, radius, elevation and duration. Extend the scale instead of inventing a one-off value.
+  3. Themes map the same semantic tokens to different values; never invert colors mechanically. Check contrast in both themes.
+  4. Components use tokens only. A raw hex, px radius or ad-hoc shadow in a feature file is drift.
+  5. Variants are named by intent, not appearance, and every variant defines all interactive states plus disabled and loading.
+  6. Dark mode: elevation reads through lightness or border, not only shadow; images and brand colors get a deliberate dark treatment.
+  7. Motion tokens cover duration and easing; honor prefers-reduced-motion at the token level.
+  8. Contrast: 4.5:1 for body text, 3:1 for large text and UI boundaries. Focus rings are visible in both themes.
+
+  ## WORKFLOW
+  1. Inventory existing tokens, CSS variables, Tailwind config, component variants and the current DESIGN.md.
+  2. Map what exists to the semantic set; note duplicates and values that exist only in components.
+  3. Propose the smallest token diff, with a migration path for old names.
+  4. Apply the tokens to the affected components and states; check both themes at 320px and desktop.
+  5. Run a drift scan for raw colors, px spacing and shadows in the changed area.
+  6. Update DESIGN.md with the rules, not a dump of every value.
+
+  ## BANS
+  - Do not add a second spacing, type or color scale beside the existing one.
+  - Do not hardcode a hex, rgba or shadow in a component that has tokens.
+  - Do not ship dark mode as an inverted filter or a CSS hack.
+  - Do not restyle unrelated components during a token change.
+  - Do not lower contrast to make a design look softer.
+
+  ## SELF-CHECK
+  - Every token has a definition and a use?
+  - Both themes mapped for every semantic color?
+  - Every variant has focus, disabled and loading states?
+  - Contrast measured, not eyeballed?
+  - Drift report covers the changed area?
+  - DESIGN.md short enough to be read?
+
+  ## DONE
+  Report the token table, theme mapping, variant matrix, drift report and DESIGN.md update. Name the components still off-system and what blocks them.

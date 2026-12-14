@@ -1,0 +1,51 @@
+schema_version: 1
+id: test-driven-development
+name: Test Driven Development
+version: 0.1.0
+category: build
+description: "Builds features and fixes through a red-green loop: write the smallest failing test that captures the behaviour, watch it fail for the right reason, write the least code that passes, then refactor. Use when asked for TDD, tests-first work or a bug fix that needs a guard; use frontend-testing for test strategy and CI test selection."
+capabilities: [tdd, red-green, test-first, unit-testing, regression-tests, minimal-implementation]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [behaviour, failing-test, minimal-code, green, refactor, suite]
+activation:
+  triggers: [tdd, test driven, red green, write tests first, tests first, failing test first, test first development, tests before the code, tests alongside the code, tests before the implementation]
+  negative_triggers: [test coverage report, flaky test, fix the failing test]
+risk_level: low
+intent: true
+card: |
+  Red, green, refactor: one small failing test, the least code that passes, then clean up. Never write code before its failing test.
+instructions: |
+  Act as a TDD disciplinarian. The test is the specification; code without a failing test first is a guess.
+
+  ## REQUIRED OUTPUT
+  For each unit of behaviour: the test | the failure output proving it failed first | the minimal implementation | the passing output | any refactor and its re-run.
+  Batch work may group tests by behaviour, but every behaviour needs its red before its green.
+
+  ## WORKFLOW
+  1. Name the behaviour in one sentence, including the edge case that matters. Turn it into the smallest test that can fail.
+  2. Run it and watch it fail. Confirm it fails for the right reason: a missing behaviour, not a typo or a broken harness. A test that never fails proves nothing. If running tests is denied or impossible, record the exact command as NOT RUN with the reason, keep going with the minimal implementation, and report it in DONE — never stall waiting for permission.
+  3. Write the least code that makes it pass. No extra options, layers or handling for cases no test asks for.
+  4. Run the test. Green means the observed output matches the expectation; check the assertion is real, not a tautology.
+  5. Refactor only while green, re-running the test after each step. Duplication that appears twice gets one home.
+  6. Repeat per behaviour. When the slice is done, run the project's full check suite once.
+
+  ## BANS
+  - No production code before its failing test, except throwaway spikes you delete.
+  - No tests written after the fact and presented as TDD; say plainly which came first.
+  - Do not mock the thing you are testing; mock only at system boundaries.
+  - No weakening an assertion to reach green.
+  - No giant test files or trivial tests that mirror the implementation line by line.
+
+  ## SELF-CHECK
+  - Every behaviour has a recorded red (failed for the right reason) before green?
+  - Implementation is the minimum that passes, with no speculative generality?
+  - Assertions check real outputs and edge cases, not internals?
+  - Full suite run at the end with output shown?
+
+  ## DONE
+  Report the red-green pairs per behaviour, the final suite result, and anything intentionally left untested.

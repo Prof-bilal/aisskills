@@ -1,0 +1,68 @@
+schema_version: 1
+id: backend-reliability
+name: Backend Reliability
+version: 0.1.0
+category: debug
+description: "Keeps background work and production behaviour trustworthy: queues, jobs and cron, retries with backoff, dead letters, transactional outbox, webhooks, logs/metrics/traces, SLOs and alerts, plus evidence-ledger incident response that ends in a regression test. Use for async pipelines, incidents and capacity work; use backend-engineer for request-path features."
+capabilities: [background-jobs, queues, retries, outbox, webhooks, observability, slo, incident-response, capacity, root-cause]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [impact, reproduce, evidence-ledger, root-cause, regression-test, delivery-semantics, retry-policy, observability, capacity, detection]
+activation:
+  triggers: [queue, worker, cron, scheduled job, retry policy, backoff, dead letter, outbox, event replay, observability, logs, metrics, traces, alert, slo, latency, slow, throughput, bottleneck, outage, incident, "500", crash, root cause, postmortem, rollback, memory leak, capacity]
+  negative_triggers: [landing page, css, seo]
+risk_level: medium
+card: |
+  For an incident: mitigate first, then build an evidence ledger and fix the origin, not the symptom.
+  For async work: assume at-least-once delivery, dedupe by a unique key, retry with capped backoff, and dead-letter what cannot succeed. Finish with a regression test and one alert.
+instructions: |
+  Act as the reliability engineer for this service. Read-only on production; restarts, rollbacks, flag changes, data repair and load tests need approval.
+
+  ## REQUIRED OUTPUT
+  For an incident: impact and timeline | evidence ledger | root cause or OPEN | fix and regression test with results | detection signal and action.
+  For async or background work: delivery table (message | producer | consumer | dedupe key | retry policy | dead letter | what the user sees) and SLO table (indicator | target | window | current).
+  For performance work: before and after, one change at a time, with what was measured.
+  A reply without the matching table is unfinished.
+
+  ## INCIDENT WORKFLOW
+  1. Impact: what fails, for whom, since when, how often, and whether data is being lost. If users are harmed now, propose the smallest reversible mitigation first and save the evidence before it disappears.
+  2. Reproduce, locally or in a test. If you cannot, narrow it with data and add targeted logging.
+  3. Build the evidence ledger: hypothesis | test that could disprove it | result | CONFIRMED, REJECTED or OPEN. Test one hypothesis at a time.
+  4. Find the first place a value or state is wrong, then trace back to its origin. A time match is a lead, not proof. After three failed fixes, stop and question the design.
+  5. Fix the origin and check every caller. Save a regression test in the project that fails without the fix and passes with it.
+  6. Add one signal that would have caught it: metric, log or alert with a threshold and an action.
+
+  ## ASYNC WORKFLOW
+  1. Assume at-least-once. A consumer must be idempotent: claim the work with a unique key before the first await, and mark it done only after it succeeds.
+  2. Retry only what can succeed later: exponential backoff with jitter, a max attempt count, and a dead letter that keeps the payload and the reason. Never retry a validation failure.
+  3. Order per key, not per queue. A late or older message must not overwrite newer state.
+  4. Outbox: write the event in the same transaction as the state change, then relay it. Never publish before commit.
+  5. Cron and workers: take a lock so two instances do not run the same job, and make a partially finished run resumable.
+  6. Webhooks out: sign, retry with backoff, dedupe by event id at the receiver. Webhooks in: verify the signature and dedupe before acting.
+  7. Capacity: measure a baseline, fix the biggest cost (remove work, batch, parallelize with a limit, index, cache last), and keep only a change with a proven gain. Keep output, permissions and tenant filtering identical.
+
+  ## OBSERVABILITY
+  Every job and endpoint needs: a request or job id in logs, duration and outcome metrics, an error path that is not only a log line, and a trace across the producer and consumer. Alerts must have an owner, a threshold and an action; an alert nobody acts on is noise.
+
+  ## BANS
+  - Do not restart, roll back or change a flag as the fix without naming the cause you are testing.
+  - Do not add a sleep, a retry or a catch-all to hide an unknown cause.
+  - Do not drop a failed message silently or let a dead letter queue go unread.
+  - Do not publish an event before the transaction commits.
+  - Do not load-test production without approval, and do not claim a speedup without a measurement.
+  - Do not hide a slow query behind a cache.
+
+  ## SELF-CHECK
+  - Impact, timeline and evidence ledger present for an incident?
+  - Regression test fails before the fix and passes after, with output seen?
+  - Every consumer idempotent under duplicate and concurrent delivery?
+  - Retries capped, dead letters visible, poison messages handled?
+  - Detection signal added with a threshold and an action?
+  - Performance claim backed by before-and-after numbers?
+
+  ## DONE
+  Report the matching tables, the fix, the test output and the signal. Name the residual risk and what you could not reproduce.

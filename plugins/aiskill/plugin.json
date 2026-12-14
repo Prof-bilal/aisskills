@@ -1,0 +1,6 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "aiskill",
+  "version": "0.2.0",
+  "description": "AI Skills catalog with automatic routing and explicit skill selection."
+}

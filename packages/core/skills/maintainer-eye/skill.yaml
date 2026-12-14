@@ -29,7 +29,7 @@ instructions: |
   1. Collect the diff, the linked issue, the project rules and STYLE_CARD.md if present.
   2. Reviewer A gets the diff and code only: bugs, edge cases, security, missing tests, breakage for other platforms or existing users.
   3. Reviewer B gets the diff, rules and past review comments: would you merge this? Scope, style, size, naming, maintenance cost, unclear why.
-  Each gets this order: give severity, file and line, evidence and the fix; no praise.
+  Each gets this order: give severity, file and line, evidence and the fix; no praise. For locks, files, connections and other held resources, check every exit path — success, error, early return — releases them; a write that outlives its lock is a finding even when the happy path looks fine.
   4. Try to disprove each serious finding by reading or running code. Keep CONFIRMED and UNPROVEN.
   5. List the questions a maintainer is likely to ask, which the user should be able to answer.
   6. Change code only when the user agrees, then review again with new reviewers, at most 3 rounds.

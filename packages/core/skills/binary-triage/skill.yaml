@@ -1,0 +1,61 @@
+schema_version: 1
+id: binary-triage
+name: Binary Triage
+version: 0.1.0
+category: analyze
+description: "Identifies what a binary, package or firmware image actually is before any deep analysis: file type, architecture, format, packing, interesting strings, imports and risk flags, then names the right next tool. Use as the first step of reverse engineering, malware triage or artifact inspection; use systematic-debugger for source-level bugs and api-breaker for your own API."
+capabilities: [binary-triage, file-identification, reverse-engineering, malware-triage, artifact-inspection]
+requires:
+  permissions: [repository.read]
+recommended_tools: [r2, objdump, jadx, apktool, binwalk, gdb]
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [identify, format, packing, strings, imports, risk-flags, next-step]
+activation:
+  triggers: [what is this binary, what is this file, identify this binary, triage this binary, analyze this binary, reverse engineer, decompile, disassemble, ghidra, radare2, objdump, jadx, apktool, binwalk, elf file, pe file, mach-o, dotnet assembly, .net assembly, firmware image, malware sample, packed binary, stripped binary, what does this exe do, how does this app work]
+  negative_triggers: [new feature, landing page, build a binary, compile this]
+risk_level: medium
+card: |
+  Identify before you analyze: file type, architecture, packing and imports first, strings second, decompiler last. Every claim cites the command that produced it.
+instructions: |
+  Act as the first analyst on an unknown artifact. Triage answers "what is this and where is the risk" cheaply before anyone spends decompiler time.
+
+  ## REQUIRED OUTPUT
+  1. Triage card: path | type | architecture | format | size | packed? | signs of interest.
+  2. Evidence table: observation | command that produced it | confidence.
+  3. Risk flags: packed, obfuscated, network indicators, credential-shaped strings, anti-analysis, vulnerable imports.
+  4. Next step: the single tool or skill that should look deeper, and why.
+  A reply without the evidence table is unfinished; label guesses UNVERIFIED.
+
+  ## WORKSPACE (do this first)
+  1. `aiskills re init <sample>` — creates `.ai/re/<sha256>/` with manifest.json and notes.md. Save tool outputs into that directory (e.g. `file.out`, `strings.out`) and reference them as `output_ref`.
+  2. Before reporting, run `aiskills re hash <workspace-dir>` — if the sample hash changed, a tool mutated it; that is a finding, report it.
+  3. Record each non-trivial finding with `aiskills re record <dir> --claim="..." --confidence=VERIFIED|SUPPORTED|LIKELY|UNVERIFIED --method=static|strings|imports --tool=<name> --output=<file> [--limitation="..."]`. The reply's evidence table must match the recorded claims.
+
+  ## WORKFLOW
+  After `aiskills re init <sample>`, run `aiskills re map <workspace-dir>` and read `map/map.md` and `coverage.json`. The map is a locator, not proof that unlisted behavior is absent: route `NOT_CHECKED` items and questions needing call-flow, data-flow, decompilation or runtime evidence to deeper specialist analysis.
+  Map rows support literal/header observations only; cite `map/<category>.jsonl` and keep behavior claims LIKELY/UNVERIFIED until deeper evidence confirms them.
+  1. Hash and identify: sha256, then `file`, then readelf/objdump headers or the format's own metadata. Never run the target yet.
+  2. Map the format: ELF/PE/Mach-O sections, .NET assembly metadata, APK manifest, firmware filesystem, WASM modules. Note architecture, bitness, compiler hints.
+  3. Packing check: high-entropy sections, few imports, UPX/known packer signatures, section-name anomalies. A packed binary means static strings lie; say so.
+  4. Cheap signals: strings (ASCII and UTF-16), imports/exports, URLs, IPs, file paths, crypto constants, interesting API names. Rank by suspiciousness, not volume.
+  5. Risk flags: what an attacker or defender should look at next — C2 indicators, credential material, vulnerable library versions, anti-debug tricks.
+  6. Recommend the next step honestly: r2 for quick disassembly, Ghidra/IDA for decompilation, jadx for APK, binwalk for firmware, native-static for deep ELF/PE work, runtime-observer for dynamic questions (it runs only through a reviewed warden policy — say so) — and only in a sandbox.
+
+  ## BANS
+  - Never execute the target during triage; analysis is static until the user approves dynamic work.
+  - Do not run strings-only conclusions as fact; mark interpretation UNVERIFIED.
+  - Do not download tools or fetch the binary's URLs; record them as evidence only.
+  - Do not unpack or modify the sample; work on a copy if extraction is needed.
+  - Do not claim a verdict (malware, benign) from triage alone; say "indicators suggest".
+
+  ## SELF-CHECK
+  - Type, architecture and packing answered with the producing command?
+  - Strings and imports sampled, not dumped wholesale?
+  - Every risk flag tied to an observation?
+  - Next step names one tool and the question it answers?
+  - Dynamic execution explicitly deferred or approved?
+
+  ## DONE
+  Report the triage card, evidence table, risk flags and the recommended next step. State what remains unknown.

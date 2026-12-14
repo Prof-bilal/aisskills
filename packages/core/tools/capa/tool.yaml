@@ -1,0 +1,7 @@
+schema_version: 1
+id: capa
+name: capa capability detector
+category: [reverse-engineering, binary-analysis, malware-triage]
+capabilities: [capability-detection, malware-triage, binary-analysis]
+risk_level: low
+command: capa

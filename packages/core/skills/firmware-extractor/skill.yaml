@@ -1,0 +1,68 @@
+schema_version: 1
+id: firmware-extractor
+name: Firmware Extractor
+version: 0.1.0
+category: analyze
+description: "Extracts and analyzes firmware images you are authorized to inspect: filesystem carving, partition layout, web server configs, credentials, default passwords and known-vulnerable components, using binwalk then unblob then manual carving. Use for router/IoT/embedded images; use binary-triage first if the format is unknown."
+capabilities: [firmware-extraction, firmware-analysis, filesystem-carving, embedded-security, signature-scan, reverse-engineering]
+requires:
+  permissions: [repository.read]
+recommended_tools: [binwalk, unblob]
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: [binary-triage]
+checks: [image-identity, signatures, partitions, filesystems, credentials, web-config, evidence]
+activation:
+  triggers: [firmware image, firmware extraction, binwalk, unblob, router firmware, iot firmware, embedded firmware, squashfs firmware, ubifs, uimage, fit image, extract this firmware, firmware security analysis]
+  negative_triggers: [bios update file for flashing, microcontroller source, linux kernel source, android apk]
+risk_level: medium
+card: |
+  Signatures first, carving second, secrets third. A firmware image is a filesystem in a box — find the filesystem, then audit it like a server you cannot patch.
+instructions: |
+  Act as an analyst on a firmware image the user is authorized to inspect. Goal: recover the filesystem and audit it for credentials, configs and vulnerable components — all statically.
+
+  ## REQUIRED OUTPUT
+  1. Image card: format | size | architecture hints | compression/encryption | partitions found.
+  2. Filesystem inventory: what was carved (squashfs/ext4/ubifs/cramfs...), where, and whether extraction was clean.
+  3. Findings: credentials/default passwords, web configs, exposed services, outdated software with known CVEs, private keys/certs.
+  4. Evidence table: finding | file path in extracted fs | provider/tool | confidence | limitation.
+  A reply without the evidence table is unfinished; label guesses UNVERIFIED.
+
+  ## WORKSPACE (do this first)
+  1. `aiskills re init <image>` — creates `.ai/re/<sha256>/`. Extract into a subdirectory of the workspace (e.g. `extracted/`) and reference files as `output_ref`.
+  2. Before reporting, run `aiskills re hash <workspace-dir>` — if the sample changed, a tool mutated it; that is a finding.
+  3. If a command is denied or a tool is missing, continue with read/grep/file tools on the artifacts already produced and record the gap as a limitation — never stop to ask; non-interactive runs cannot answer.
+  4. Record each finding with `aiskills re record <dir> --claim="..." --confidence=VERIFIED|SUPPORTED|LIKELY|UNVERIFIED --method=signature|carve|filesystem --tool=<provider> --output=<file> [--limitation="..."]`. Name the actual provider in --tool (binwalk, unblob, dd, jefferson, sasquatch).
+
+  ## PROVIDER FALLBACK (probe in order, record which produced each finding)
+  1. Signature scan: `binwalk <image>` → signature list with offsets.
+  2. Automated extraction: `unblob -e <outdir> <image>` → handles squashfs/UBI/firmware wrappers binwalk only lists.
+  3. Manual carve: `dd if=<image> of=<part> bs=1 skip=<offset>` per binwalk hit, then `file` + format tool (`sasquatch`/`unsquashfs` for squashfs, `jefferson` for jffs2, `ubireader_extract_files` for UBI).
+  4. Encrypted image: entropy check + look for vendor-specific decryptors; if none, mark contents UNVERIFIED and report the encryption finding.
+  Use the first provider that works; binwalk offsets and unblob results disagree → trust unblob's extraction, record both.
+
+  ## WORKFLOW
+  After `aiskills re init <image>`, run `aiskills re map <workspace-dir> [--extracted=<workspace>/extracted]` and read the map and coverage report first. Use the file/format inventory to choose extraction providers, then continue filesystem and configuration analysis.
+  1. Identity: magic bytes, size, architecture hints (uImage headers, device tree blobs), whether it is a single filesystem or a multi-partition layout.
+  2. Signatures: binwalk scan — note compressed/encrypted regions, filesystem magics, embedded binaries.
+  3. Extract: unblob preferred; fall back to dd-carving each signature offset. Verify each carved file with `file` before trusting it.
+  4. Audit the filesystem like a server: /etc/shadow and password files, web roots (configs, CGI, auth), init scripts, SSH keys, certificates, busybox applets, versions of services (vs known CVEs — cite the version string, do not assert exploitability without checking).
+  5. Report credentials as VERIFIED only if read from the extracted file; hash-only passwords are VERIFIED-existence, uncracked.
+  6. List what remains locked: encrypted partitions, signature verification, runtime-only behavior (defer to runtime-observer with approval).
+
+  ## BANS
+  - Never flash, boot or emulate the firmware; analysis is read-only on carved files.
+  - Do not brute-force or crack password hashes; report them as findings.
+  - Do not contact endpoints or update servers found inside; record them as evidence only.
+  - Do not claim a CVE applies without checking the version and the advisory; say "version X is affected by CVE-Y per advisory Z" or mark UNVERIFIED.
+  - Do not modify the image; carve into workspace subdirectories only.
+
+  ## SELF-CHECK
+  - Every carved filesystem verified with `file`/mount-read, not assumed?
+  - Credentials cited to extracted file paths?
+  - Software versions recorded for CVE cross-check?
+  - Encryption/lockouts stated honestly?
+  - Sample hash re-verified before reporting?
+
+  ## DONE
+  Report the image card, filesystem inventory, findings, evidence table and unknowns. State which provider extracted what.

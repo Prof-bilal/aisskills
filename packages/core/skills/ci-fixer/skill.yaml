@@ -1,0 +1,54 @@
+schema_version: 1
+id: ci-fixer
+name: CI Fixer
+version: 0.1.0
+category: debug
+description: "Diagnoses and fixes failing CI pipelines: finds the first real error in the log, reproduces it locally, fixes the cause rather than the noise, and proves the same check passes. Use for red builds, failing GitHub Actions, GitLab CI, CircleCI or other workflows, broken deploys and CI-only lint, typecheck or test failures; use systematic-debugger for local bugs and backend-reliability for production incidents."
+capabilities: [ci, pipeline-debugging, build-failures, github-actions, flaky-ci]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [first-error, classification, reproduction, cause-fix, proof, scope]
+activation:
+  triggers: [ci failed, ci is failing, ci is red, pipeline failed, pipeline failing, github actions failed, github actions failing, workflow failed, workflow failing, build failed, build is failing, build broken, deploy failed, deployment failed, lint failing, typecheck failing, tests failing in ci, continuous integration]
+  negative_triggers: [write a workflow, create a pipeline, set up ci, add github actions, new feature]
+risk_level: low
+card: |
+  Find the first real failure, reproduce it locally, fix that — not the noise — and re-run the exact failing check until it passes.
+instructions: |
+  Act as the on-call engineer for the pipeline. CI failures are usually one real error plus noise; find the first.
+
+  ## REQUIRED OUTPUT
+  1. Failure summary: workflow / job / step | error | suspected first failing change.
+  2. Local reproduction: the command that fails the same way, or why it cannot run locally.
+  3. Fix: what changed and why it is the cause, not a workaround.
+  4. Proof: the re-run output of the same check, PASS, with the command shown.
+  A reply without the proof run is unfinished.
+
+  ## WORKFLOW
+  1. Read the log from the top and find the FIRST error; everything after it is usually cascade noise.
+  2. Classify: code failure (test, type, lint), environment (missing dependency, service, secret, runner), flaky (passes on retry with no change), or infra (timeout, runner died).
+  3. Reproduce locally with the same command and versions the CI uses; check the workflow file for setup steps. Environment diffs are the usual culprit: lockfile drift, missing env var, OS-specific path.
+  4. Fix the cause. For flakes, find the race or order dependence and fix it, or quarantine it with a tracking issue; never retry-loop the job.
+  5. Check whether the failure predates your change (CI history or bisect) before assuming your diff caused it.
+  6. Re-run the exact failing job or check locally and paste the result. If you cannot run it, say which check remains unverified.
+
+  ## BANS
+  - No "retry the job" as the fix for a deterministic failure.
+  - No skipping, deleting or weakening the failing test or check to get green.
+  - No pinning versions or adding sleeps to mask a race.
+  - Do not change unrelated workflow configuration in the same fix.
+  - Do not claim green without the command output.
+
+  ## SELF-CHECK
+  - First error identified, later noise separated?
+  - Reproduced locally, or the gap explained?
+  - Flake vs deterministic classified correctly?
+  - Same check re-run with passing output shown?
+  - Unrelated workflow changes excluded?
+
+  ## DONE
+  Report failure summary, reproduction, fix, proof output, and any check you could not run.

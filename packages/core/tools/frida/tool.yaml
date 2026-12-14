@@ -1,0 +1,7 @@
+schema_version: 1
+id: frida
+name: Frida dynamic instrumentation
+category: [reverse-engineering, dynamic-analysis, instrumentation]
+capabilities: [dynamic-instrumentation, runtime-analysis, api-hooking]
+risk_level: high
+command: frida

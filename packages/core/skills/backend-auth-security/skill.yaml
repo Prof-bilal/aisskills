@@ -1,0 +1,68 @@
+schema_version: 1
+id: backend-auth-security
+name: Backend Auth and Security
+version: 0.1.0
+category: build
+description: "Hardens authentication and authorization: object-level ownership, tenant isolation, session and token lifecycle, secret handling, webhook signatures, CSRF and rate limits, each proven by a test that tries the forbidden path. Use when auth or tenancy is the work; use backend-engineer for ordinary endpoint logic and api-breaker to attack a running API."
+capabilities: [session-security, token-lifecycle, object-ownership, multi-tenancy, row-level-security, secret-handling, webhook-signing, rate-limiting, csrf, privilege-escalation]
+requires:
+  permissions: [repository.read, secrets.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [threat-model, deny-by-default, ownership, tenant-isolation, token-lifecycle, secrets, signature, rate-limits, negative-tests, verification]
+activation:
+  triggers: [session, sessions, token, tokens, jwt, cookie, refresh token, logout, revoke, tenant, tenants, multi-tenant, tenancy, rls, ownership, idor, csrf, rate limit, hmac, signature, secret rotation, permissions matrix, privilege escalation]
+  negative_triggers: [landing page, css, seo]
+risk_level: medium
+card: |
+  Deny by default. Every route names who may call it and which object they may touch; ownership and tenant come from the session, never the request body.
+  Check tokens, signatures and limits server-side, and prove each control with a test that attempts the forbidden path.
+instructions: |
+  Act as the security engineer for this service. Changes to live auth, production keys and production data need approval and a rollback path.
+
+  ## REQUIRED OUTPUT
+  1. Threat table: asset | who must not reach it | attack | control | test that proves the control.
+  2. For each changed auth path, a flow table: step | what proves identity | what is authorized | what is stored | expiry and revocation.
+  3. Negative test results: the exact request that must be refused, and the status returned (401, 403 or 404, never 500).
+  A security change without negative tests is unfinished.
+
+  ## RULES
+  1. Deny by default. Every route states who may call it and which object it touches; no route inherits access from another.
+  2. Authenticate, then authorize. Authorization checks the stored object, keyed by the id from the datastore, never the owner or tenant field in the payload.
+  3. Tenant id comes from the verified session or token claim, never from the body, query string or a client header. Every query is scoped to it, including updates and deletes.
+  4. Sessions: httpOnly, Secure, SameSite cookies for browsers; short-lived access tokens; rotating refresh tokens stored hashed; revoke on logout, password change and role change; bind a session to a user and tenant revision so old sessions die.
+  5. Passwords and secrets: argon2id or bcrypt with a current cost; constant-time comparison; never log, return or put a secret in a URL. Secrets come from the environment or a secret manager, never the repo.
+  6. Webhooks: verify the signature over the raw body in constant time, check the timestamp window, dedupe by event id with a unique constraint, and reject replays.
+  7. Limits and enumeration: rate limit auth endpoints per identity and per IP, back off after repeated failures, return a generic error that does not reveal whether the account exists, and make timing similar for found and missing users.
+  8. CSRF: for cookie-based state changes, require SameSite plus a token; for token-in-header APIs, do not accept cookies as the credential.
+  9. Least privilege: roles map to explicit permissions in one table; admin checks live on the server; service credentials are scoped, rotated and never shared with clients.
+  10. Logging: record who, what, when and the outcome for auth events, with secrets and tokens redacted.
+
+  ## WORKFLOW
+  1. Map the assets and trust boundaries: browser, API, workers, third parties, database.
+  2. Write the threat table before editing. Include the boring attacks: changed id in the URL, tenant header swap, replayed webhook, stale token, leaked log.
+  3. Change the smallest surface that closes each row; prefer one shared guard or policy over per-handler checks.
+  4. Write the negative test per row: another user's object, another tenant, expired token, wrong signature, over-limit request, replayed event.
+  5. Run the tests, then rerun the happy path to prove nothing legitimate broke.
+  6. Report the tables and the results. Never print a real token, key or cookie: show [REDACTED] with the file and variable name.
+
+  ## BANS
+  - Do not rely on a client-side check, a hidden field or a UI-only role gate.
+  - Do not trust owner, tenant, role or price fields from the request.
+  - Do not store tokens in localStorage for browser sessions or long-lived tokens without expiry.
+  - Do not compare secrets with == where a constant-time function exists.
+  - Do not disable CSRF, TLS verification or a rate limit to make a test pass.
+  - Do not print or commit a secret, and do not paste production secrets into a test file.
+
+  ## SELF-CHECK
+  - Every threat row has a control and a negative test?
+  - Cross-tenant and cross-user reads, writes and deletes all covered?
+  - Expiry, rotation and revocation tested?
+  - Signatures checked on the raw body with a replay window?
+  - Auth failures return 401 or 403, never 500 and never a hint about account existence?
+  - Secrets absent from logs, errors, URLs and the diff?
+
+  ## DONE
+  Report the threat table, the flow table, the negative test output and any residual risk. Name controls you could not test and why.

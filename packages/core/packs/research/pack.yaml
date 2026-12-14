@@ -1,14 +1,19 @@
 schema_version: 1
 id: research
 name: Research and Ideas
-version: 0.2.0
-description: Brainstorming, review, research, competitor, lead and pitch skills.
+version: 0.4.0
+description: Brainstorming, review, research, source audit, synthesis, competitor, lead, pitch and skill-design skills.
 skills:
   - goldfish-brainstorm
   - goldfish-review
   - deep-researcher
+  - multi-agent-research
+  - source-auditor
+  - research-synthesizer
   - competitor-researcher
   - lead-finder
   - shark-tank
+  - lie-detector
+  - skill-lifecycle-engineer
 dependencies:
   packs: []

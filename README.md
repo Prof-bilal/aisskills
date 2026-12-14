@@ -125,6 +125,26 @@ aiskills reference list
 aiskills preference list
 ```
 
+Routing is automatic by default. To select one or more exact skills, include
+`aiskill:<skill-id>` in the task; the `aisskill:` spelling is also accepted:
+
+```bash
+aiskills plan "build a React settings page"
+aiskills plan "aiskill:frontend-engineer build a React settings page"
+aiskills plan "aiskill:frontend-engineer aiskill:design-director redesign this page"
+```
+
+An explicit selector overrides automatic routing. Unknown skill IDs fail with a
+clear error instead of silently selecting a different skill.
+
+### OpenCode chat commands
+
+The repository includes an OpenCode MCP configuration and a `/aiskill` command.
+After building the CLI, use `/aiskill <skill-id> <task>` for explicit selection
+or `/aiskill auto <task>` for automatic routing. Ordinary OpenCode prompts are
+also auto-routed through the project instructions and MCP server instructions.
+MCP supplies the routing tool; the command supplies the slash entry point.
+
 `aiskills run` is read-only by default and requires a configured, available
 agent. Pass `--agent codex`, `--agent claude`, `--agent opencode`, or
 `--agent gemini` to choose the provider explicitly. `openai` and `gpt` are
@@ -304,6 +324,10 @@ restores automatic selection. Pins cannot approve packages or bypass compatibili
 `skills metrics` shows recent local routing decisions and estimated context sizes;
 raw task text is omitted. Token counts use character estimates and are not billing
 measurements. Run `pnpm benchmark:routing` for the deterministic selection corpus.
+A model benchmark covers every built-in skill with one planted-problem fixture each:
+`node benchmarks/skill-levels/asked-run.mjs --set=all --agent=devin --reps=2`, then
+`node benchmarks/skill-levels/asked-report-oc.mjs --run=library-devin` writes the table.
+The recorded run is [benchmarks/results/library-devin/REPORT.md](benchmarks/results/library-devin/REPORT.md).
 
 Run `aiskills doctor --json` for configuration, registry/dependency, snapshot
 integrity, executable and Warden readiness checks. Failures return exit code 1;
@@ -470,39 +494,67 @@ nothing for small edits and questions, a short checklist for ordinary work, and
 the full skill for risky or large tasks such as money, auth, personal data and
 deletion. Database, incident and API security work gets the checklist even when
 risky, because it scored the same as the full skill in
-`benchmarks/skill-levels`. `incident-debugger` and `backend-optimizer` showed no
-gain there, so they load only when you name them or ask for the full skill. The
+`benchmarks/skill-levels`. The old on-request incident and performance skills are
+now one `backend-reliability` skill, which routes on its own words (queues, dead
+letters, outages, latency) instead of waiting to be named. The
 hook sends each skill once per session. Say "no skills" or "use the full skill"
 to override.
 
 The built-in catalog includes:
 
 - Backend: `backend-engineer` (APIs and services, failure cases first),
-  `database-guardian` (schemas, queries, safe migrations), `backend-optimizer`
-  (measured performance fixes), `api-breaker` (security flaws proven by local
-  tests) and `incident-debugger` (evidence-backed root causes)
-- Frontend and design: `frontend-engineer`, `design-director`, `motion-3d` and
-  `seo-geo-aeo`
+  `backend-auth-security` (sessions, tokens, tenancy, proven by negative tests),
+  `api-contract-designer` (contract-first schemas and a breaking-change gate),
+  `backend-reliability` (queues, retries, observability, evidence-led incidents),
+  `database-guardian` (schemas, queries, safe migrations) and `api-breaker`
+  (security flaws proven by local tests)
+- Code quality: `unslop-code` audits AI-generated changes for speculative
+  abstractions, duplicated helpers, hiding workarounds and comment-as-justification,
+  then deletes before adding, makes hot paths fast with the right data structure
+  and turns each recurring correction into a lint rule, type, test or API change
+- Frontend and design: `frontend-engineer` (rendering, data, state and page
+  states), `frontend-design-system` (tokens, themes, variants, DESIGN.md),
+  `frontend-performance` (field data first, then LCP, INP and CLS),
+  `accessibility-auditor` (WCAG 2.2 AA with per-criterion evidence),
+  `frontend-testing` (unit, component and Playwright strategy), `design-director`,
+  `motion-3d` and `seo-geo-aeo`
 - Open source: `repo-onboarder`, `style-learner`, `issue-picker`,
   `feature-scout`, `code-maintainer`, `pr-creator`, `issue-reporter`,
   `review-responder`, `maintainer-eye`, `pr-tracker` and `change-verifier`.
   They read the project's own rules first and post nothing without your approval.
+  `github-manager` runs the ongoing queue: triage, stale cleanup and a weekly
+  health digest, showing every `gh` write before it runs, and
+  `opensource-doc-content` writes, audits, rates and syncs the README and docs
+  from the real code and commands.
 - Linux memory work: `ram-investigator`, `ram-implementer`, `bench-planner` and
   `system-guard`
-- `maintainer-eye`, `app-dissector` and `work-loss-breaker` showed no clear gain
-  in benchmarks yet, so they load only when you name them
+- `maintainer-eye`, `app-dissector` and `work-loss-breaker` scored 100% with and without
+  the skill on their benchmark tasks, so they load only when you name them. They are kept
+  because each covers a job no other skill does: a diff reviewed as a maintainer before you
+  submit, memory dissected per mapping, and trim or sleep rules tested for lost work
 - Memory lab: `trim-lab`, `app-dissector`, `launch-slimmer`, `service-hunter`,
   `kernel-reclaim-tuner`, `agent-memory-auditor`, `work-loss-breaker` and
   `claim-keeper`, for measured and reversible memory savings
 - Research and ideas: `goldfish-brainstorm`, `goldfish-review` (fresh reviewers
-  that never saw your chat), `deep-researcher`, `competitor-researcher`,
-  `lead-finder` and `shark-tank`. They load in full when you ask for that kind of
-  work and use web search by default; Firecrawl or similar tools are used if
-  connected. The fresh-reviewer idea comes from Google's
+  that never saw your chat), `deep-researcher`, `multi-agent-research` (one brief and
+  one fresh worker agent per sub-question, merged by source), `source-auditor`
+  (provenance, bias, freshness, circular sourcing, A to D grades),
+  `research-synthesizer` (evidence into a decision memo or systematic review),
+  `competitor-researcher`, `lead-finder` and `shark-tank`. They load in full when you
+  ask for that kind of work and use web search by default; Firecrawl or similar tools
+  are used if connected. The fresh-reviewer idea comes from Google's
   [Elephant-Goldfish Model](https://github.com/google/elephant-goldfish-model).
+- Truthfulness: `lie-detector` splits an AI-written reply, report, PR or commit
+  into single claims, opens the evidence for each, and calls a lie a lie only
+  when a source contradicts it.
+- Content and growth: `post-schedule-generator` turns a topic or release into a
+  dated calendar and platform-native copy for X, LinkedIn and Instagram, and
+  schedules or posts only through a connected tool and only after you approve
+  the batch.
 
 Skill packs in `packages/core/packs` reference these skill IDs without copying
-their definitions: `contribute`, `fullstack`, `lean`, `research` and `security`.
+their definitions: `contribute`, `fullstack`, `growth`, `lean`, `research` and
+`security`.
 
 ## Package layout
 

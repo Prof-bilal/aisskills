@@ -19,7 +19,9 @@ const costs = [
 const faqs = [
   { q: "Is this another AI agent?", a: "No. It chooses skills for the coding agent you already use." },
   { q: "Which agents work with it?", a: "aiskills run supports Claude Code, Codex, OpenCode and Gemini CLI. aiskills session supports Claude Code and Codex." },
-  { q: "Why isn't my skill triggering?", a: "Agents choose skills by name and description, so vague or crowded lists can cause misses. AI Skills matches your task to a skill before loading it." },
+  { q: "What is an agent skill?", a: "A folder with a SKILL.md file: a name, a description and instructions that teach a coding agent one job." },
+  { q: "Why is my Claude Code skill not triggering?", a: "Check that the file is at .claude/skills/<name>/SKILL.md in your project or ~/.claude/skills/<name>/SKILL.md, and that its description uses the words you would type. With many skills, Claude Code can drop some descriptions from its list. Ask \"What skills are available?\", or run the skill directly with /skill-name." },
+  { q: "How is AI Skills different from a skills folder?", a: "Claude Code chooses from the skills in its folders. AI Skills keeps a separate catalog, matches your task to it on your machine, and passes the matching skills to the agent." },
   { q: "Does it save tokens?", a: "Not always. In our 64-skill test it used more total tokens." },
   { q: "Are skills from GitHub safe?", a: "Not automatically. The scan misses some attacks, so read each skill before you approve it." },
   { q: "What does it cost, and what do I need?", a: "It is free and MIT-licensed. You need Node.js 20 or newer and a supported agent. It is in beta." },
@@ -32,9 +34,13 @@ const jsonLd = {
   description: site.description,
   url: site.url,
   applicationCategory: "DeveloperApplication",
-  operatingSystem: "Node.js 20 or newer",
   license: "https://opensource.org/license/mit",
   offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  author: { "@type": "Person", ...site.author },
+  softwareRequirements: "Node.js 20 or newer",
+  downloadUrl: "https://www.npmjs.com/package/@prof-bilal/aiskills",
+  sameAs: [github, "https://www.npmjs.com/package/@prof-bilal/aiskills"],
+  dateModified: site.updated,
 };
 
 function Brand() {
@@ -76,8 +82,15 @@ export default function Home() {
           <SkillPicker />
         </div>
 
+        <section className="section shell" id="what">
+          <div className="section-heading">
+            <h2>What is AI Skills?</h2>
+            <p>AI Skills is a free, open-source command-line tool that picks agent skills for each task. It is for developers who use Claude Code, Codex, OpenCode or Gemini CLI. You keep your skills in one catalog and approve each one, and your agent gets the ones that match.</p>
+          </div>
+        </section>
+
         <section className="section shell" id="how">
-          <div className="section-heading"><h2>Set it up in three steps</h2><p>You need Node.js 20 or newer and a supported agent. Run these in your project folder.</p></div>
+          <div className="section-heading"><h2>How do you set up AI Skills?</h2><p>In three steps. You need Node.js 20 or newer and a supported agent. Run these in your project folder.</p></div>
           <ol className="steps">
             <li className="step">
               <div><h3>Install it</h3><p>Install once, then set up your project.</p></div>
@@ -95,7 +108,7 @@ export default function Home() {
         </section>
 
         <section className="section shell" id="matching">
-          <div className="section-heading"><h2>How it picks a skill</h2><p>A skill is a short file of instructions that teaches your agent one job.</p></div>
+          <div className="section-heading"><h2>How does AI Skills pick a skill?</h2><p>A skill is a short file of instructions that teaches your agent one job.</p></div>
           <div className="split">
             <div>
               <p>AI Skills compares the words in your task with each skill&apos;s name, triggers, abilities and description. This matching runs on your machine, with no AI call.</p>
@@ -111,7 +124,7 @@ export default function Home() {
         </section>
 
         <section className="section shell" id="results">
-          <div className="section-heading"><h2>Tested with 64 skills</h2><p>With AI Skills, more tasks passed. Each one also took more time and tokens.</p></div>
+          <div className="section-heading"><h2>Does it help? A test with 64 skills</h2><p>With AI Skills, more tasks passed. Each one also took more time and tokens.</p></div>
           <div className="split">
             <div className="bars">
               {passed.map((item) => (
@@ -168,7 +181,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer className="footer shell"><Brand /><span>The right skill for each task.</span><div><a href={github} target="_blank" rel="noreferrer">GitHub</a><a href="https://www.npmjs.com/package/@prof-bilal/aiskills" target="_blank" rel="noreferrer">npm</a><a href="#top">Back to top <ArrowUpIcon /></a></div><p className="credit">Icons from <a className="inline-link" href="https://icons.devigner.cc">Devigner Icons</a>, derived from <a className="inline-link" href="https://www.figma.com/community/file/1166831539721848736">Solar Icon Set</a> by 480 Design (<a className="inline-link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and <a className="inline-link" href="https://iconsax.io">Iconsax</a> by Vuesax. Modified.</p></footer>
+      <footer className="footer shell"><Brand /><span>Built by <a className="inline-link" href={site.author.url}>{site.author.name}</a>. Updated <time dateTime={site.updated}>December 2026</time>.</span><div><a href={github} target="_blank" rel="noreferrer">GitHub</a><a href="https://www.npmjs.com/package/@prof-bilal/aiskills" target="_blank" rel="noreferrer">npm</a><a href="#top">Back to top <ArrowUpIcon /></a></div><p className="credit">Icons from <a className="inline-link" href="https://icons.devigner.cc">Devigner Icons</a>, derived from <a className="inline-link" href="https://www.figma.com/community/file/1166831539721848736">Solar Icon Set</a> by 480 Design (<a className="inline-link" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) and <a className="inline-link" href="https://iconsax.io">Iconsax</a> by Vuesax. Modified.</p></footer>
     </>
   );
 }

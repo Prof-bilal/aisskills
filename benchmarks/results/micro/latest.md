@@ -6,9 +6,9 @@ Bytes are exact; tokens are chars/4 estimates; timings are machine-dependent med
 
 | Tools on servers | All loaded upfront | Names only (agent tool search) | AI Skills (4 tools) | AI Skills --full |
 | --- | --- | --- | --- | --- |
-| 50 | 41166 B (~10292 tok) | 923 B (~231 tok) | 2339 B (~585 tok) | 7439 B |
-| 100 | 82902 B (~20726 tok) | 1861 B (~466 tok) | 2339 B (~585 tok) | 7439 B |
-| 200 | 166482 B (~41621 tok) | 3838 B (~960 tok) | 2339 B (~585 tok) | 7439 B |
+| 50 | 41166 B (~10292 tok) | 923 B (~231 tok) | 2360 B (~590 tok) | 7858 B |
+| 100 | 82902 B (~20726 tok) | 1861 B (~466 tok) | 2360 B (~590 tok) | 7858 B |
+| 200 | 166482 B (~41621 tok) | 3838 B (~960 tok) | 2360 B (~590 tok) | 7858 B |
 
 ## 2. search_tools payload
 
@@ -33,27 +33,73 @@ Bytes are exact; tokens are chars/4 estimates; timings are machine-dependent med
 
 | Setup | Servers | Tools | Ready in | Memory |
 | --- | --- | --- | --- | --- |
-| All servers upfront | 9 | 220 | 113 ms | 481 MB |
-| AI Skills | 1 | 4 | 390 ms | 89 MB |
+| All servers upfront | 9 | 220 | 64 ms | 458 MB |
+| AI Skills | 1 | 4 | 194 ms | 88 MB |
 
-Cost AI Skills pays instead: each tool call starts its gateway, about **171 ms** per call here (more with the real Warden sandbox).
+Cost AI Skills pays instead: each tool call starts its gateway, about **71 ms** per call here (more with the real Warden sandbox).
 
 ## 5. Built-in skill routing
 
-42 labelled tasks. Precision 0.556, recall 0.625, 0 clearly wrong picks. Average selected guidance ~444 tok vs ~6439 tok for all 43 skills.
+25 labelled tasks. Precision 1, recall 1, 0 clearly wrong picks. Average selected guidance ~329 tok vs ~35535 tok for all 52 skills.
 
-- missed: "add login to my app" expected auth-security; got nothing task-specific
-- missed: "add secure password reset to the signup flow" expected auth-security; got nothing task-specific
-- missed: "check API keys are not committed and rotate exposed credentials" expected secrets-review; got api-security, backend-engineer
-- missed: "audit npm dependencies for known vulnerabilities" expected dependency-security; got nothing task-specific
-- missed: "do a full security review of this repository" expected security-reviewer, threat-model; got security-reviewer
-- missed: "make the landing page responsive on mobile" expected frontend-engineer; got ui-designer
-- missed: "redesign the dashboard UI with better spacing and typography" expected ui-designer; got nothing task-specific
-- missed: "build a React settings page with a form" expected frontend-engineer; got nothing task-specific
-- missed: "add a REST endpoint that returns paginated orders" expected backend-engineer; got nothing task-specific
-- missed: "build a full stack todo feature with API and UI" expected fullstack-engineer; got api-security, backend-engineer
-- missed: "should we build our own auth or buy a service" expected build-vs-buy; got auth-security, backend-engineer
-- missed: "validate this startup idea for a dog walking marketplace" expected startup-validator, idea-validator; got idea-validator
-- missed: "simplify this overly complex module" expected simplify; got nothing task-specific
-- missed: "write the README and API documentation" expected technical-writer; got api-security, backend-engineer
-- missed: "challenge my plan and find the weak points" expected devil-advocate; got nothing task-specific
+## 6. Built-in skill footprint
+
+| Skill | Has instructions | Instructions (chars) | Delivered (tok, chars/4) |
+| --- | --- | --- | --- |
+| design-director | yes | 8455 | 2114 |
+| seo-geo-aeo | yes | 6089 | 1523 |
+| motion-3d | yes | 5568 | 1392 |
+| backend-auth-security | yes | 4030 | 1008 |
+| backend-reliability | yes | 3830 | 958 |
+| post-schedule-generator | yes | 3719 | 930 |
+| frontend-engineer | yes | 3657 | 915 |
+| backend-engineer | yes | 3568 | 892 |
+| api-contract-designer | yes | 3520 | 880 |
+| opensource-doc-content | yes | 3497 | 875 |
+| video-creator | yes | 3483 | 871 |
+| frontend-performance | yes | 3392 | 848 |
+| github-manager | yes | 3329 | 833 |
+| accessibility-auditor | yes | 3304 | 826 |
+| lie-detector | yes | 3271 | 818 |
+| shark-tank | yes | 3242 | 811 |
+| multi-agent-research | yes | 3176 | 794 |
+| research-synthesizer | yes | 3148 | 787 |
+| goldfish-brainstorm | yes | 3126 | 782 |
+| frontend-testing | yes | 3094 | 774 |
+| database-guardian | yes | 2980 | 745 |
+| deep-researcher | yes | 2906 | 727 |
+| frontend-design-system | yes | 2876 | 719 |
+| source-auditor | yes | 2530 | 633 |
+| goldfish-review | yes | 2435 | 609 |
+| skill-lifecycle-engineer | yes | 2410 | 603 |
+| pr-creator | yes | 2287 | 572 |
+| issue-reporter | yes | 2134 | 534 |
+| style-learner | yes | 2125 | 532 |
+| agent-memory-auditor | yes | 2109 | 528 |
+| review-responder | yes | 2109 | 528 |
+| lead-finder | yes | 2063 | 516 |
+| feature-scout | yes | 2061 | 516 |
+| trim-lab | yes | 1984 | 496 |
+| competitor-researcher | yes | 1980 | 495 |
+| issue-picker | yes | 1951 | 488 |
+| code-maintainer | yes | 1917 | 480 |
+| work-loss-breaker | yes | 1906 | 477 |
+| maintainer-eye | yes | 1886 | 472 |
+| repo-onboarder | yes | 1872 | 468 |
+| claim-keeper | yes | 1869 | 468 |
+| launch-slimmer | yes | 1864 | 466 |
+| app-dissector | yes | 1807 | 452 |
+| kernel-reclaim-tuner | yes | 1799 | 450 |
+| service-hunter | yes | 1790 | 448 |
+| ram-investigator | yes | 1771 | 443 |
+| bench-planner | yes | 1624 | 406 |
+| system-guard | yes | 1572 | 393 |
+| change-verifier | yes | 1525 | 382 |
+| ram-implementer | yes | 1491 | 373 |
+| pr-tracker | yes | 1097 | 275 |
+| api-breaker | yes | 840 | 210 |
+
+Built-ins without instructions (deliver metadata only): none.
+
+All built-ins together ~35535 tok.
+

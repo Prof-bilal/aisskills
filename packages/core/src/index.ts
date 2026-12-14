@@ -322,18 +322,28 @@ export interface TaskPlan {
  * shortcut: word groups still miss unusual wording; naming the skill always works.
  */
 const ASKED_SKILLS: [string, RegExp[][]][] = [
+  // Fan-out before single-thread research, and both audits before deep-researcher's capability route: the first intent wins.
+  ["multi-agent-research", [[/parallel (agents?|readers?|researchers?)|multiple (agents?|readers?)|sub-?agents?|fan[- ]?out|worker agents?|research team|agent per (sub-?question|angle)/, /research|investigate|sources?|evidence|question|study|studies|compare/]]],
+  ["source-auditor", [[/(source|sources) (credibility|quality|reliability)|credible sources?|primary sources?|provenance|biased sources?|source bias|circular (source|sourcing)|conflicting sources?|how reliable|trust (this|the) source|evidence grade/, /source|sources|evidence|claim|study|studies|research|data/]]],
+  ["research-synthesizer", [[/synthesi[sz]e|synthesis|decision memo|weigh (the|this) evidence|meta-?analysis|systematic review|evidence table|research (report|summary) (from|for)|recommendation from/, /research|sources?|evidence|findings|studies|papers?|data/]]],
+  // Before claim-keeper: this one audits AI-written text, claim-keeper audits published numbers.
+  ["lie-detector", [[/\bclaims?\b|hallucinat\w*|fact[- ]?check|\blie(s|d)?\b/, /\b(ai|model|assistant|agent|bot|chatgpt|claude|codex|reply|response|answer|summary|pr body|pr description|commit message)\b/, /audit|verif\w*|check\w*|unsupported|support\w*|invented|made up|false|true|accurate|really/], [/\b(agent|ai|model|assistant|bot)\b/, /says?|said|wrote|claims?|claimed|reported|told/, /make .{0,12}up|invent\w*|hallucinat\w*|really (exist|work|run|pass)|actually (exist|work|run|pass)/], [/\b(did|does|is|was|has|have) (the |this |that )?(ai|model|assistant|agent|bot|chatgpt|claude|codex)\b/, /make .{0,12}up|invent\w*|hallucinat\w*|really (exist|work|run|pass)|actually (exist|work|run|pass)|lie/], [/report|doc\b|document|pr body|pr description|commit message|review|reply|answer|summary/, /\bunsupported\b|\bunproven\b|fact[- ]?check|truthful\w*|audit .{0,25}claims?|claims? .{0,25}audit/]]],
+  ["post-schedule-generator", [[/\b(content calendar|posting schedule|post schedule|social media (calendar|plan|schedule|posts?))\b/], [/\b(x|twitter|linkedin|instagram|threads|tiktok)\b/, /\b(write|draft|plan|schedule|queue|copy|lines?)\b/, /\b(posts?|posting|threads?|captions?|copy|content|launch|release)\b/], [/\b(x thread|twitter thread|linkedin post|instagram (caption|carousel|reel)|carousel caption)\b/]]],
   ["claim-keeper", [[/numbers?|figures?|\bclaims?\b|results|\d+ ?%|chart|benchmarks?/, /readme|published|chart|raw data|\bdata\b|still (true|hold)|trace|verify|audit|\bclaims?\b/]]],
   ["work-loss-breaker", []], // no clear gain in benchmarks yet, so only its name loads it
   ["trim-lab", [[/memory\.reclaim/], [/\btrim(s|ming)?\b|reclaim(ing)? (idle|app)/, /test|experiment|measur\w*|compare|benchmark|worth|help|improve|tune/]]],
   ["review-responder", [[/review(er)?('s)?\b|greptile|\bbot('s)?\b|requested changes/, /comments?|feedback|findings?|requested changes|asked for changes/, /respond|reply|address|handle|answer|resolve|fix|asked|left|got|what now|requested|changes/], [/comments?\b/, /my (pr|pull request)/, /answer|reply|respond|address|handle/]]],
   ["maintainer-eye", []], // no clear gain in benchmarks yet, so only its name loads it
   ["pr-tracker", [[/\bprs?\b|pull requests?|contributions|everything i submitted/, /status|state of|check on|track|waiting|need(s)? (me|action)|happening|show|list|any of/]]],
+  ["github-manager", [[/(triage|maintainer (queue|duty)|repo(sitory)? (maintenance|hygiene)|issue hygiene|stale (issues?|prs?|pull requests?)|weekly (repo )?(health )?(digest|report)|health (report|digest))/, /(issues?|prs?|pull requests?|labels?|milestones?)/, /(repo|repository|github|maintainers?|project|queue|backlog)/], [/(maintainer queue|issue triage|repo(sitory)? (maintenance|hygiene)|weekly (repo )?(health )?(digest|report))/]]],
   ["pr-creator", [[/(create|open|write|draft|prepare|submit|raise|make|send)\b.{0,30}\b(\bprs?\b|pull requests?)/], [/\bsubmit\b/, /branch|my (change|fix|patch)|upstream/], [/\bsend\b.{0,30}upstream/]]],
   ["code-maintainer", [[/fix|patch|implement|contribute|work on/, /upstream|issue #?\d+|their (style|conventions)|project'?s style|(way|as) the maintainers|following .{0,20}conventions|contribute a fix/]]],
+  ["unslop-code", []], // phrases route through the code-slop capability; naming it always loads it
   ["issue-reporter", [[/report|file|write up|turn .{0,30}into|draft|create|open/, /bug report|github issue|(report|file).{0,30}\b(bug|crash|problem)\b|issue (for|about|on) /], [/found a bug|(this|the) (problem|bug|crash)/, /report|write up|(tell|for) the maintainers/]]],
   ["issue-picker", [[/good first issue/], [/issues?\b|something (small|to contribute)|contribute to/, /find|pick|suggest|choose|which|what should|available|can (work|take)|take next|want to contribute/]]],
   ["feature-scout", [[/feature|toggle|setting|idea for/, /requested|rejected|already|asked for|scout|research|propose|suggest|upstream|before i/], [/asked for/, /upstream/]]],
   ["style-learner", [[/style|conventions|how .{0,30}(accepted|rejected|merged)|gets? (accepted|rejected|merged)|expect from|writes? commits/, /contribut\w*|project|repo\w*|pull requests?|\bprs?\b|commits?|maintainers|house/]]],
+  ["opensource-doc-content", [[/\breadme\b|\bdocs?\b|documentation|quickstart|getting started/, /\b(update|write|rewrite|fix|improve|audit|rate|review|sync|stale|outdated|missing|broken|thin|add)\b/, /\brepo\w*|project|open[- ]?source|library|package|\bcli\b|\bthis\b/], [/\bdocs?\b|documentation|readme/, /\b(stale|outdated|missing|broken|thin|wrong|inaccurate|confusing|out of date)\b/], [/\breadme\b|documentation/, /\b(rate|score|assess|how good|clarity|newcomer|new contributor|first[- ]time)\b/]]],
   ["repo-onboarder", [[/onboard/], [/understand|new to|walk me through|get me up to speed|where do i start|get started|structured|laid out|layout|map out|just cloned/, /repo\w*|code ?base|project|\bthis\b/]]],
   ["change-verifier", [[/verify|prove|make sure|check|test/, /(my|this|the) (change|fix|patch)\b/, /works?|does what|behaves|actual|real|running|end to end|verify/]]],
   ["agent-memory-auditor", [[/\bram\b|memory|\bmib\b|\d+ ?mb\b|tokens?|saving|heavy/, /mcp|agent[- ]?(sessions?|lean|memory)|claude|codex|gateway/]]],
@@ -344,8 +354,17 @@ const ASKED_SKILLS: [string, RegExp[][]][] = [
   ["ram-implementer", [[/apply|implement|go ahead|make the|try the/, /\bram\b|memory|\bmib\b|\d+ ?mb\b/, /optimi[sz]\w*|saving|change|fix|revert/]]],
   ["bench-planner", [[/benchmark/, /plan|design|fair\w*|how (do|should) i|what test/], [/before and after/, /test|measure|benchmark/], [/how should i measure|what test would/, /\bram\b|memory|benchmark|saves?/]]],
   ["system-guard", [[/system guard/], [/safe(ly)?|careful\w*|without breaking|from breaking|keep me from/, /system|boot|service|packages?|systemd|config/]]],
+  ["video-creator", [[/\b(video|film|reel|shorts?|motion graphics?|launch film|promo)\b/, /create|make|edit|cut|trim|render|produce|animate|showcase|export|caption|voiceover|youtube|instagram|social/], [/\btechnical video\b|\bproduct (video|showcase)\b|\blaunch video\b/]]],
+  ["skill-lifecycle-engineer", [[/\b(skill|skill\.yaml|skill\.md|skill package|skill routing|skill trigger|skill benchmark)\b/, /create|build|design|write|make|improve|update|benchmark|test|audit|review|package/]]],
   ["ram-investigator", [[/\bram\b|memory|\bmib\b|\d+ ?mb\b/, /where|what|which|audit|investigate|reduce|lower|too much|eating|hold|usage|find out/]]]
 ];
+const EXPLICIT_SKILL = /\bai(?:s)?skill:([a-z][a-z0-9-]{0,62})\b/gi;
+
+/** Extract explicit skill choices; both `aiskill:` and the common `aisskill:` spelling are accepted. */
+export function extractExplicitSkillIds(task: string): string[] {
+  return [...task.matchAll(EXPLICIT_SKILL)].map(match => match[1].toLowerCase()).filter((id, index, ids) => ids.indexOf(id) === index);
+}
+
 /** Words that mark a request to write code, which must not be taken as a request for one of these skills. */
 const CODING_REQUEST = /\b(function|loop|component|parser|endpoint|helper|unit tests?|class|migration|react|webhooks?|allocations|ml model|database|cart|api)\b|\bcreate an? [\w -]{0,30}\bapp\b|\bopen the file\b|users? report/;
 
@@ -369,11 +388,17 @@ export function analyzeTask(task: string): TaskAnalysis {
   if (/(validate|validation|sanitize|parser|injection)/.test(normalized)) capabilities.add("input-validation");
   if (/(prompt injection|untrusted instruction|jailbreak)/.test(normalized)) capabilities.add("prompt-injection");
   if (/(screenshot|\bui\b|interface|frontend|page|responsive|visual|accessibility|web vitals|hydration)/.test(normalized)) capabilities.add("frontend");
-  if (/(landing page|redesign|dashboard|onboarding|signup (form|page|screen)|design system|design\.md|polish|competitor.*page|\bui\b|\bux\b|layout|mockup|typography|\btheme\b|colou?r (palette|scheme))/.test(normalized)) capabilities.add("design");
+  if (/(accessib\w*|\ba11y\b|wcag|screen ?reader|keyboard (nav|use|only)|aria-|\balt text\b|contrast|focus (ring|state|management)|target size)/.test(normalized)) capabilities.add("accessibility");
+  if (/(web vitals|\blcp\b|\binp\b|\bcls\b|lighthouse|page speed|bundle (size|budget)|code[ -]?split|lazy[ -]?load|image optimi[sz]|font (loading|display)|render[- ]blocking|performance budget|load faster|slow page)/.test(normalized)) capabilities.add("frontend-performance");
+  if (/(design tokens?|design system|design\.md|dark mode|light mode|color palette|typography scale|spacing scale|component variants|semantic colors?|token drift)/.test(normalized)) capabilities.add("design-system");
+  if (/(playwright|vitest|testing library|\brtl\b|end[- ]to[- ]end|\be2e\b|component test|visual regression|test coverage|flaky test|mock service worker)/.test(normalized)) capabilities.add("frontend-testing");
+  if (/(landing page|redesign|dashboard|onboarding|signup (form|page|screen)|design system|design\.md|polish|competitor.*page|\bui\b|\bux\b|layout|mockup|\btheme\b|colou?r (palette|scheme))/.test(normalized)) capabilities.add("design");
   if (/(\bseo\b|\bgeo\b|\baeo\b|search (ranking|visibility|engine)|rank(ing)? (on|in|higher)|ai (search|answers|overviews)|chatgpt|perplexity|keyword research|sitemap|robots\.txt|llms\.txt|meta description|structured data|backlink)/.test(normalized)) capabilities.add("seo");
   if (/(animat|parallax|scrollytelling|scroll[ -]?(story|driven|trigger|effect|reveal|scrub)|three\.?js|\b3d\b|webgl|webgpu|react three fiber|\bgsap\b|\bshader|apple[ -]style|\.gl(b|tf)\b)/.test(normalized)) capabilities.add("motion");
   if (/(api|backend|server|service|endpoint)/.test(normalized)) capabilities.add("backend");
   if (/(api|endpoint|http|graphql|route)/.test(normalized)) capabilities.add("api-security");
+  if (/(openapi|swagger|api contract|contract-first|graphql schema|trpc|breaking change|backwards? compatib|error shape|idempotency key|deprecat\w* endpoint)/.test(normalized)) capabilities.add("api-contract");
+  if (/(queue|worker|cron|dead letter|outbox|retr(y|ies)|backoff|\bslos?\b|observability|throughput)/.test(normalized)) capabilities.add("background-jobs");
   if (/(database|schema|sql|mongo|postgres|query|migration)/.test(normalized)) capabilities.add("database");
   if (/(dependency|package|supply chain|lockfile)/.test(normalized)) capabilities.add("dependency-security");
   if (/(agent|mcp|tool permission|delegat)/.test(normalized)) capabilities.add("agent-security");
@@ -387,11 +412,41 @@ export function analyzeTask(task: string): TaskAnalysis {
   if (/(product|startup|market|user need|priorit)/.test(normalized)) capabilities.add("product-thinking");
   if (/(architecture|system design|tradeoff|technology choice|tech stack)/.test(normalized)) capabilities.add("architecture");
   if (/(test|qa|quality|regression|integration)/.test(normalized)) capabilities.add("qa");
-  if (/(code review|review this change|pull request)/.test(normalized)) capabilities.add("code-review");
+  if (/(code review|review (this|my|the|our|that|these|a|an|the new|the latest) ?(diff|pr|pull request|commit|branch|patch|changes?|code|implementation|work)|pull request review|self[- ]review|adversarial review|pre[- ]?merge review|find (bugs|issues|vulnerabilit\w+|problems|flaws) in)/.test(normalized)) capabilities.add("code-review");
+  if (/(test[- ]driven development|\bred[- ]green[- ]refactor\b|\btest[- ]first\b|write tests? first|failing test first|tests? before (the )?(code|implementation|feature|function)|tests? alongside (the )?(code|implementation|feature)|\b(use|using|do|doing|practice|practis\w+|apply|with|follow|via)\b.{0,15}\btdd\b|\btdd\b.{0,15}(workflow|process|approach|style|cycle))/.test(normalized)) capabilities.add("tdd");
+  if (/(before (i|we|you) (commit|push|merge|deploy|submit|ship|finish|say|claim|call it|open|send|hand off|report|mark)|(prove|confirm|double[- ]?check).{0,30}\b(before|first)\b|(actually|really) works|does it (actually |really )?work|make sure (it|this|that|the \w+ \w*) (actually )?(works|is fixed|passes|is done)|tested (and |before )?(commit|push|merge|deploy|shipping)|before (saying|claiming|reporting|calling) (it )?(done|finished|complete|works))/.test(normalized)) capabilities.add("completion-check");
+  if (/(debug|root[- ]?cause|\brepro\b|reproduce|stack ?trace|segfault|core dump|\bpanic\b|heisenbug|flaky|failing tests?|tests? (fail|failing|broken)|\bregression\b|deadlock|\bhangs?\b|intermittent|investigate\b.{0,20}(bug|failure|crash|error|issue))/.test(normalized) || (/\bwhy (is|does|did|do)\b/.test(normalized) && /(code|function|app|site|page|test|build|api|endpoint|server|error|fail|bug|crash|work|return|loop|import|deploy|login|button|form|query|database|component|module|script|command)/.test(normalized))) capabilities.add("debugging");
+  if (/(\bci\b|continuous integration|pipeline|github actions?|gitlab ci|circleci|buildkite|jenkins|azure devops|workflow run|deploy(ment)?|build|lint|typecheck).*(fail\w*|broken|red|error\w*|timed? ?out|exit code|crash\w*)/.test(normalized) || /(fail\w*|broken|red|error\w*|timed? ?out|exit code).*(\bci\b|pipeline|github actions?|deploy|build|lint|typecheck)/.test(normalized)) capabilities.add("ci-failure");
+  if (/(secret|api[- ]?key|private key|credential|password|access key|\.env\b)/.test(normalized) && /(leak|expos|commit|push|history|hardcod|scan|check for|before (i |we )?(push|commit|merge)|in (the )?(repo|git|codebase|diff|staged))/.test(normalized)) capabilities.add("secret-leak");
+  if (/(reverse engineer\w*|decompil\w*|disassembl\w*|binary (analysis|triage|inspection|layout)|\bghidra\b|\bradare2\b|\br2pm\b|\brabin2\b|objdump|jadx|apktool|binwalk|\belf\b|mach-o|dotnet assembly|\.net assembly|firmware image|malware|packed binary|stripped binary|\bxref\b)/.test(normalized)
+    || (/\bapk\b/.test(normalized) && /(analyz|inspect|decompil|reverse|malware|triage|extract)/.test(normalized))
+    || (/\b(wasm|binary|exe|dll|dylib)\b/.test(normalized) && /(analyz|inspect|decompil|reverse|triage|malware|what does|how does|packed|stripped)/.test(normalized))) capabilities.add("reverse-engineering");
+  if (/(elf\b|\bpe\b|mach-?o|\bexe\b|\bdll\b|\bdylib\b|\bso\b|native (binary|code|executable|library)|stripped|packed)/.test(normalized)
+    && /(decompil|disassembl|reverse|analy[sz]|inspect|what does|how does|function|symbol|import|section)/.test(normalized)) capabilities.add("native-analysis");
+  if (/(\.net\b|dotnet|c#|csharp|ilspy|dnspy|ilasm|managed (code|assembly)|il code|metadata token)/.test(normalized)
+    && /(assembl|decompil|analy[sz]|inspect|reverse|what does|how does|obfuscat)/.test(normalized)) capabilities.add("dotnet-analysis");
+  if (/(electron|\basar\b|nw\.?js|app\.asar|contextbridge|ipcmain|preload\.js)/.test(normalized)
+    && /(extract|analy[sz]|inspect|reverse|decompil|review|audit|what does|how does|packaged|archive)/.test(normalized)) capabilities.add("electron-analysis");
+  if (/\bapk\b/.test(normalized)
+    && /(analy[sz]|inspect|decompil|reverse|extract|permission|secret|malware|triage|what does|how does|manifest)/.test(normalized)) capabilities.add("apk-analysis");
+  if (/(firmware|binwalk|unblob|uimage|ubifs|squashfs|jffs2|fit image|router firmware|iot firmware)/.test(normalized)
+    && /(image|extract|analy[sz]|inspect|reverse|carve|security|what|binwalk|unblob|filesystem|credential|password)/.test(normalized)) capabilities.add("firmware-analysis");
+  if (/(strace|ltrace|frida|\bgdb\b|\brr\b|record and replay|syscall)/.test(normalized)
+    || (/(binary|exe|elf\b|pe\b|sample|program|\.so\b|dll|dylib|mach-?o)/.test(normalized)
+      && /(run|execut|trace|observ|debug|sandbox|detonat)/.test(normalized)
+      && /(runtime|when (it|this|the)|dynamic|safely|network|anti-?debug|sandbox|what does (it|this|the))/ .test(normalized))) capabilities.add("runtime-analysis");
+  if (/(capture|record|sniff|netlog|\bhar\b|replay)/.test(normalized)
+    && /(page|site|url|web ?app|frontend|browser|network|traffic|request|dom|storage|cdp|devtools|chrome)/.test(normalized)) capabilities.add("web-capture");
+  if (/(page|site|web ?app|frontend)/.test(normalized) && /(what|which|list|show|tell me|capture|record)/.test(normalized)
+    && /(api|network|http)[- ]?(calls?|requests?|traffic)/.test(normalized)) capabilities.add("web-capture");
+  if (/(bindiff|diaphora|binary diff)/.test(normalized)
+    || (/(diff|compare|changed?)/.test(normalized) && /(binary|exe|dll|elf|firmware|apk|sample|\.bin\b|\bbin\b|two versions|patch)/.test(normalized) && /(version|v\d|old|new|update|patch|before|after)/.test(normalized))
+    || (/(two|both) versions?|(old|previous) (version|build|release).*(new|current|latest)/.test(normalized) && /(binary|exe|dll|elf|firmware|apk|sample)/.test(normalized))) capabilities.add("binary-diff");
+  if (/(ai[- ]?slop|slop(py)? (code|diff|pr|patch)|unslop\w*|unslip\w*|dead code|duplicate(d)? (code|logic|helper)|copy[- ]?paste|over[- ]?engineer\w*|speculative abstraction|code (quality|hygiene)|technical debt|maintainab\w*|long[- ]term (stable|stability|maintain\w*)|simplify (this|the) (code|function|implementation|module)|reduce (the )?(code|lines|complexity)|clean up (this|the) (code|codebase|module|diff|pr))/.test(normalized)) capabilities.add("code-slop");
   if (/(requirement|acceptance criteria|specification)/.test(normalized)) capabilities.add("requirements");
   if (/(slow (api|endpoint|server|backend|request|quer)|(api|endpoint|server|backend|request|quer(y|ies)).*(is |are )?(slow|latency)|latency|throughput|bottleneck|memory leak|load test|too slow|make (it|this) faster)/.test(normalized)) capabilities.add("backend-performance");
   if (/(pen ?test|security (review|audit|check|issue|hole|problem)|(review|audit|check).*\bsecurity\b|\bidor\b|\bbola\b|\bssrf\b|exploit|vulnerabilit|(attack|break into) (the |my |our )?(api|endpoint|backend|server))/.test(normalized)) capabilities.add("api-attack");
-  if (/(incident|outage|root cause|post-?mortem|in production|production (bug|error|crash|issue)|\b50[023]\b)/.test(normalized)) capabilities.add("incident");
+  if (/(incident|outage|post-?mortem|in production|production (bug|error|crash|issue)|\b50[023]\b)/.test(normalized)) capabilities.add("incident");
   if (/(charg|refund|payment|payout|billing|billed|checkout|transfer|credits|subscription)/.test(normalized)) capabilities.add("money");
   if (/(delete|drop|truncate|purge|backfill|migrat|remove all)/.test(normalized) && /(table|column|record|row|account|user|data|event|session|invoice)/.test(normalized)) capabilities.add("database");
   if (/(address|phone number|personal data|\bpii\b|date of birth|other (people|users?)\b|another user|anonymous|file uploads?)/.test(normalized)) capabilities.add("personal-data");
@@ -429,7 +484,7 @@ export function skillLevel(task: string): SkillLevel {
   const short = text.length <= 200;
   const destructive = /\b(delete|drop|truncate|purge|wipe|migrat\w*|backfill|remove all)\b/.test(text);
   // Edits that cannot change behaviour stay cheap even when they mention a risky area.
-  if (short && !destructive && /\b(typos?|comments?|docstring|readme|docs|whitespace|prettier|lint|imports?|spelling|wording|reword|capitali[sz]e|copyright)\b/.test(text)) return "none";
+  if (short && !destructive && !/fail|broken|crash|ci\b|pipeline|deploy/.test(text) && /\b(typos?|comments?|docstring|readme|docs|whitespace|prettier|lint|imports?|spelling|wording|reword|capitali[sz]e|copyright)\b/.test(text)) return "none";
   if (destructive || /(charg|refund|payment|payout|billing|billed|checkout|transfer|credits|subscription|stripe)/.test(text)
     || /(\bauth|(?<!console )\blog ?in\b|sign ?in\b|password|permission|\broles?\b|\badmins?\b|two.factor|\b2fa\b|\btokens?\b|credential|secret|api key|leak)/.test(text)
     || /(security|vulnerab|\bidor\b|inject|\bxss\b|\bcsrf\b|\bssrf\b|exploit)/.test(text)
@@ -443,8 +498,61 @@ export function skillLevel(task: string): SkillLevel {
   return "card";
 }
 
+const capabilityRoutes: Record<string, string[]> = {
+  accessibility: ["accessibility-auditor"],
+  "frontend-performance": ["frontend-performance"],
+  "design-system": ["frontend-design-system"],
+  "frontend-testing": ["frontend-testing"],
+  authentication: ["backend-engineer"],
+  "security-review": ["backend-auth-security"],
+  "api-contract": ["api-contract-designer"],
+  "background-jobs": ["backend-reliability"],
+  authorization: ["backend-engineer"],
+  secrets: ["backend-engineer"],
+  "input-validation": ["backend-engineer"],
+  "api-security": ["backend-engineer"],
+  backend: ["backend-engineer"],
+  "code-slop": ["unslop-code"],
+  "code-review": ["code-reviewer"],
+  debugging: ["systematic-debugger"],
+  tdd: ["test-driven-development"],
+  "completion-check": ["verification-before-completion"],
+  "ci-failure": ["ci-fixer"],
+  "secret-leak": ["secrets-leak-checker"],
+  "reverse-engineering": ["binary-triage"],
+  "native-analysis": ["native-static"],
+  "dotnet-analysis": ["dotnet-inspector"],
+  "electron-analysis": ["js-electron-inspector"],
+  "apk-analysis": ["apk-analyzer"],
+  "firmware-analysis": ["firmware-extractor"],
+  "runtime-analysis": ["runtime-observer"],
+  "web-capture": ["web-capture"],
+  "binary-diff": ["binary-diff"],
+  database: ["database-guardian"],
+  "backend-performance": ["backend-reliability"],
+  "api-attack": ["api-breaker"],
+  incident: ["backend-reliability"],
+  money: ["backend-engineer"],
+  "personal-data": ["backend-engineer"],
+  frontend: ["frontend-engineer"],
+  design: ["design-director"],
+  motion: ["motion-3d"],
+  seo: ["seo-geo-aeo"]
+};
+
+/** Skill ids a task's capabilities point at directly, in capability order. */
+export function capabilityRouteIds(capabilities: string[]): string[] {
+  return capabilities.flatMap((capability) => capabilityRoutes[capability] ?? []);
+}
+
 export function routeSkills(analysis: TaskAnalysis, availableSkillIds: string[]): string[] {
   const available = new Set(availableSkillIds);
+  const explicit = extractExplicitSkillIds(analysis.task);
+  if (explicit.length) {
+    const unknown = explicit.filter(id => !available.has(id));
+    if (unknown.length) throw new Error(`Unknown skill selector: ${unknown.join(", ")}. Use a registered skill ID.`);
+    return explicit;
+  }
   const selected: string[] = [];
   const add = (id: string) => {
     if (available.has(id) && !selected.includes(id)) selected.push(id);
@@ -452,24 +560,6 @@ export function routeSkills(analysis: TaskAnalysis, availableSkillIds: string[])
 
   const intents: [string, string][] = [...ASKED_SKILLS.map(([id]): [string, string] => [id, id]), ["leads", "lead-finder"], ["competitors", "competitor-researcher"], ["pitch", "shark-tank"], ["doc-review", "goldfish-review"], ["brainstorm", "goldfish-brainstorm"], ["deep-research", "deep-researcher"]];
   for (const [capability, skill] of intents) if (analysis.capabilities.includes(capability)) add(skill);
-  const capabilityRoutes: Record<string, string[]> = {
-    authentication: ["backend-engineer"],
-    authorization: ["backend-engineer"],
-    secrets: ["backend-engineer"],
-    "input-validation": ["backend-engineer"],
-    "api-security": ["backend-engineer"],
-    backend: ["backend-engineer"],
-    database: ["database-guardian"],
-    "backend-performance": ["backend-optimizer"],
-    "api-attack": ["api-breaker"],
-    incident: ["incident-debugger"],
-    money: ["backend-engineer"],
-    "personal-data": ["backend-engineer"],
-    frontend: ["frontend-engineer"],
-    design: ["design-director"],
-    motion: ["motion-3d"],
-    seo: ["seo-geo-aeo"]
-  };
   for (const capability of analysis.capabilities) for (const skill of capabilityRoutes[capability] ?? []) add(skill);
   return selected;
 }
@@ -544,7 +634,7 @@ export type CompletionStatus = "COMPLETE" | "PARTIALLY VERIFIED" | "IMPLEMENTED 
 
 export interface VerificationCheck {
   id: string;
-  category: "static" | "test" | "security" | "requirements" | "adversarial" | "goal";
+  category: "static" | "test" | "security" | "requirements" | "adversarial" | "goal" | "reverse-engineering";
   status: VerificationCheckStatus;
   summary: string;
   evidence?: string[];
@@ -1189,3 +1279,5 @@ export * from "./plugin-bundle.js";
 export * from "./browser-reference.js";
 export * from "./orchestration.js";
 export * from "./smurf.js";
+export * from "./re.js";
+export * from "./re-map.js";

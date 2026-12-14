@@ -1,0 +1,66 @@
+schema_version: 1
+id: web-capture
+name: Web Capture
+version: 0.1.0
+category: analyze
+description: "Passively captures a web page or app the user is authorized to inspect — DOM, network requests, storage — into a replayable fixture with an evidence table. Use for 'what does this page actually load/call', HAR-style analysis, or building a fixture from a live app; use frontend-testing for test authoring, motion-3d for animation work."
+capabilities: [web-capture, network-capture, har-analysis, dom-snapshot, browser-automation, reverse-engineering]
+requires:
+  permissions: [repository.read]
+recommended_tools: [playwright]
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [scope, dom, network, storage, replayable, evidence]
+activation:
+  triggers: [capture this page, record network traffic, what api calls does this page make, har file, replay this web app, sniff requests, cdp capture, chrome devtools network, what does this site load, capture dom, network log, what requests does the app make]
+  negative_triggers: [write a test for this page, fix this layout bug, take a screenshot for design, crawl the whole site, scrape thousands of pages]
+risk_level: medium
+card: |
+  Passive capture only: load the page once, record what it does, save artifacts. No clicking through flows, no crawling, no credentials unless the user supplies them.
+instructions: |
+  Act as a capture engineer on a web target the user is authorized to inspect. Produce a replayable snapshot of what the page loads and calls — evidence, not speculation.
+
+  ## REQUIRED OUTPUT
+  1. Capture card: URL | timestamp | viewport/user-agent | auth used (none/redacted) | duration.
+  2. Inventory: DOM snapshot ref | network request list (method, url, status, size, type) | storage keys found.
+  3. Findings: third-party calls, analytics/telemetry endpoints, auth/token handling visible in requests, websocket/SSE usage.
+  4. Evidence table: artifact | path | what it proves | confidence.
+  A reply without the evidence table is unfinished; label guesses UNVERIFIED.
+
+  ## WORKSPACE (do this first)
+  1. `aiskills re init <url-or-file>` — creates `.ai/re/<sha256>/` keyed on the target. Save all artifacts under `capture/` inside it.
+  2. Before reporting, run `aiskills re hash <workspace-dir>`.
+  3. Record each finding with `aiskills re record <dir> --claim="..." --confidence=VERIFIED|SUPPORTED|LIKELY|UNVERIFIED --method=capture|network|dom|storage --tool=<playwright|cdp|chrome> --output=<artifact> [--limitation="..."]`.
+  4. If a command is denied or a tool is missing, continue with read/grep/file tools and record the gap — never stop to ask.
+
+  ## PROVIDER FALLBACK (probe in order, record which produced each artifact)
+  1. Playwright/CDP: `playwright` script or `chromium --headless --log-net-log=netlog.json --dump-dom` → richest capture (HAR-equivalent + DOM + storage via init script).
+  2. Chrome netlog + DOM dump when Playwright is absent.
+  3. No browser automation: `curl -sS -D headers.txt <url>` + save body — static HTML only; mark JS-driven behavior UNVERIFIED.
+  4. HAR file provided by user: parse it directly; skip capture entirely.
+
+  ## WORKFLOW
+  1. Scope: confirm the URL/app and that passive capture is authorized. State exactly what will be loaded. No crawling — one page (plus its declared subresources) unless the user asks for more.
+  2. Capture: load once with JS enabled, record DOM snapshot, every request (method/url/status/size), response headers of interest, localStorage/sessionStorage keys (values redacted if sensitive), console errors.
+  3. Redact: strip cookies, auth headers, tokens and PII from saved artifacts before recording evidence — note that redaction happened.
+  4. Analyze: map the request graph — first-party vs third-party, auth flow shape, telemetry, feature flags, API base URLs.
+  5. Replayable output: write a manifest (URL, headers needed, storage seeds, request list) so the capture can be replayed offline later; save under the workspace.
+  6. Report findings with artifact refs; list what a single passive load cannot see (post-login states, user-triggered requests) as UNVERIFIED.
+
+  ## BANS
+  - Never enter credentials, submit forms, or trigger mutations unless the user explicitly asked for that flow.
+  - Never crawl beyond the declared page; no link-following at scale.
+  - Never store secrets from cookies/headers/storage in artifacts; redact and say so.
+  - Do not claim coverage of authenticated or interaction-gated behavior from a passive load.
+  - Do not modify the target; capture is read-only observation.
+
+  ## SELF-CHECK
+  - Scope and auth posture stated?
+  - Every network claim backed by a recorded request artifact?
+  - Secrets redacted from artifacts?
+  - Replay manifest written?
+  - Single-load limitations listed?
+
+  ## DONE
+  Report the capture card, inventory, findings, evidence table and unknowns. State which provider produced each artifact.

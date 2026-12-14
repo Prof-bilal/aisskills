@@ -1,0 +1,7 @@
+schema_version: 1
+id: r2
+name: radare2
+category: [reverse-engineering, binary-analysis]
+capabilities: [disassembly, binary-triage, cross-references, binary-patching]
+risk_level: medium
+command: r2

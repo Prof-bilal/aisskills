@@ -34,8 +34,16 @@ import {
   loadUserConfig,
   saveProjectConfig,
   saveUserConfig,
-  SkillRegistry
+  SkillRegistry,
+  openReWorkspace,
+  appendReEvidence,
+  verifySampleUnchanged,
+  readReEvidence,
+  readReManifest,
+  listReWorkspaces,
+  findReEvidence
 } from "aiskills-core";
+import { createReMap } from "aiskills-core";
 import { getBuiltInPacksDirectory, PackRegistry } from "aiskills-core";
 import type { VerificationCheck } from "aiskills-core";
 import { createBuiltInAdapters, detectAgents, SAFE_READ_PERMISSIONS } from "aiskills-adapters-local";
@@ -93,6 +101,7 @@ Commands:
   reference  Save and inspect URL references
   preference Manage candidate and promoted preferences
   verify     Verify a task or claim
+  re         Reverse-engineering workspace: init|map|hash|record|list|show under .ai/re/
 
 Options:
   --agent    Choose the provider: codex, claude, opencode, or gemini
@@ -145,6 +154,7 @@ export async function run(argv: string[] = process.argv.slice(2)): Promise<numbe
   if (command === "init") return initialize(argv.slice(1));
   if (command === "profile") return manageProfile(argv.slice(1));
   if (command === "verify") return verifyClaim(argv.slice(1));
+  if (command === "re") return reCommand(argv.slice(1));
   if (command === "plan") return createPlan(argv.slice(1));
   if (command === "mcp") {
     const agent=option(argv,'session-agent');
@@ -325,6 +335,59 @@ function printProjectContext(context: Awaited<ReturnType<typeof detectProjectCon
   console.log(`Monorepo: ${context.monorepo.value ? "yes" : "no"} (${context.monorepo.status})`);
 }
 
+async function reCommand(args: string[]): Promise<number> {
+  const sub = args[0];
+  const context = await detectProjectContext();
+  if (sub === 'init') {
+    const sample = args[1];
+    if (!sample) { logger.error('Usage: aiskills re init <sample-path>'); return 2; }
+    const ws = await openReWorkspace(context.root, sample);
+    console.log(JSON.stringify({ dir: ws.dir, sha256: ws.manifest.sample.sha256, size: ws.manifest.sample.size }, null, 2));
+    return 0;
+  }
+  if (sub === 'hash') {
+    const target = args[1];
+    if (!target) { logger.error('Usage: aiskills re hash <workspace-dir>'); return 2; }
+    const result = await verifySampleUnchanged(target);
+    console.log(JSON.stringify(result, null, 2));
+    return result.unchanged ? 0 : 1;
+  }
+  if (sub === 'map') {
+    const sample = args[1];
+    if (!sample) { logger.error('Usage: aiskills re map <sample-path|workspace-dir> [--extracted=<dir>] [--force]'); return 2; }
+    const result = await createReMap(context.root, sample, option(args, 'extracted'), { force: args.includes('--force') });
+    console.log(JSON.stringify({ workspace: result.workspace.dir, sha256: result.workspace.manifest.sample.sha256, map: join(result.workspace.dir, 'map'), ...result.manifest }, null, 2));
+    return 0;
+  }
+  if (sub === 'record') {
+    const dir = args[1];
+    if (!dir) { logger.error('Usage: aiskills re record <workspace-dir> --claim="..." --confidence=VERIFIED --method=static --tool=r2 --output=<file> [--limitation="..."]'); return 2; }
+    const claim = option(args, 'claim'), confidence = option(args, 'confidence'), method = option(args, 'method'), tool = option(args, 'tool'), output = option(args, 'output');
+    if (!claim || !confidence || !method || !tool || !output) { logger.error('record needs --claim= --confidence= --method= --tool= --output='); return 2; }
+    const limitations = args.flatMap((a) => a.startsWith('--limitation=') ? [a.slice('--limitation='.length)] : []).filter(Boolean);
+    const record = await appendReEvidence(dir, { claim, confidence: confidence as never, method, tool, output_ref: output, limitations });
+    console.log(JSON.stringify(record, null, 2));
+    return 0;
+  }
+  if (sub === 'list') {
+    const workspaces = await listReWorkspaces(context.root);
+    const out = [];
+    for (const ws of workspaces) out.push({ dir: ws.dir, sample: ws.manifest.sample.path, sha256: ws.manifest.sample.sha256, records: (await readReEvidence(ws.dir)).length });
+    console.log(JSON.stringify(out, null, 2));
+    return 0;
+  }
+  if (sub === 'show') {
+    const dir = args[1];
+    if (!dir) { logger.error('Usage: aiskills re show <workspace-dir>'); return 2; }
+    let mapCoverage: unknown = null;
+    try { mapCoverage = JSON.parse(await readFile(join(dir, 'map', 'coverage.json'), 'utf8')); } catch { /* map not generated yet */ }
+    console.log(JSON.stringify({ manifest: await readReManifest(dir), map: mapCoverage, evidence: await readReEvidence(dir) }, null, 2));
+    return 0;
+  }
+  logger.error('Usage: aiskills re init|map|hash|record|list|show ...');
+  return 2;
+}
+
 async function verifyClaim(args: string[]): Promise<number> {
   const text = args.filter((arg) => !arg.startsWith("--")).join(" ").trim();
   if (!text) {
@@ -348,7 +411,14 @@ async function verifyClaim(args: string[]): Promise<number> {
   if (args.includes("--run-static")) checks[1] = await runDetectedStaticCheck(context);
   const criteria = option(args, "criteria")?.split(",").map((item) => item.trim()).filter(Boolean) ?? [];
   if (criteria.length) checks[4] = await runRequirementsCheck(context, criteria);
-  const report = createVerificationReport(claim.text, checks);
+  const reMatches = await findReEvidence(context.root, claim.text).catch(() => []);
+  const reCheck: VerificationCheck = reMatches.length === 0
+    ? { id: "re-evidence", category: "reverse-engineering" as const, status: "SKIPPED" as const, summary: "No reverse-engineering evidence records match this claim." }
+    : reMatches.some((m) => m.record.confidence === "CONTRADICTED") && !reMatches.some((m) => ["VERIFIED", "SUPPORTED"].includes(m.record.confidence))
+      ? { id: "re-evidence", category: "reverse-engineering" as const, status: "FAIL" as const, summary: `RE evidence contradicts this claim (${reMatches.length} matching record(s)).`, evidence: reMatches.map((m) => m.workspace) }
+      : { id: "re-evidence", category: "reverse-engineering" as const, status: "PASS" as const, summary: `${reMatches.length} RE evidence record(s) match; best confidence ${reMatches.map((m) => m.record.confidence).sort()[0]}.`, evidence: reMatches.slice(0, 10).map((m) => `${m.record.id}: ${m.record.claim}`) };
+  checks.push(reCheck);
+  const report = createVerificationReport(claim.text, checks, reMatches.map((m) => m.evidence));
   console.log(JSON.stringify({ claim: { text: claim.text, state: claim.state }, ...report }, null, 2));
   return report.status === "FAILED" ? 1 : 0;
 }

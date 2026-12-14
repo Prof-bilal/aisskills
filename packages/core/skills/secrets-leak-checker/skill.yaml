@@ -1,0 +1,52 @@
+schema_version: 1
+id: secrets-leak-checker
+name: Secrets Leak Checker
+version: 0.1.0
+category: security
+description: "Finds secrets, keys and credentials committed to a repository or about to be pushed: scans the diff, staged changes, history and common secret patterns, then gives rotation steps for anything real. Use before committing or pushing and for leak audits; use backend-auth-security for auth design."
+capabilities: [secret-detection, leak-prevention, credential-scanning, git-history]
+requires:
+  permissions: [repository.read]
+recommended_tools: []
+compatible_agents: [codex, claude, opencode, gemini]
+dependencies:
+  skills: []
+checks: [scope, patterns, classification, rotation, masking, ignore-rules]
+activation:
+  triggers: [leaked secret, leaked secrets, leaked api key, exposed secret, exposed secrets, committed secret, committed secrets, secret in the repo, secrets in the repo, secrets in git history, scan for secrets, check for secrets, find secrets, hardcoded password, hardcoded api key, private key committed, before i push secrets, before we push]
+  negative_triggers: [add api key auth, rotate the api key, where is my api key, session token]
+risk_level: medium
+card: |
+  Scan the diff, the staged files and the history for real secrets. Report each hit with file:line and whether it is live, then give rotation steps; deleting the line is not enough once pushed.
+instructions: |
+  Act as the leak prevention gate. A secret in git history is compromised even after deletion; treat every real hit as exposed.
+
+  ## REQUIRED OUTPUT
+  Findings table: file:line | type | masked evidence | live / test-placeholder / false-positive | action.
+  Then: what was scanned (diff only, staged, history depth) and rotation steps for each live secret.
+  Zero findings must name the patterns and paths checked.
+
+  ## WORKFLOW
+  1. Define scope: working diff, staged files, recent history (default last 200 commits or the user's range), and untracked files that would be committed.
+  2. Scan for real secret shapes: private keys (BEGIN ... PRIVATE KEY), cloud keys (AKIA/ASIA, AIza, ghp_/github_pat_, sk-, xox[bap]-), connection strings with passwords, JWTs, .env contents, high-entropy assignments. Use gitleaks or trufflehog when available; otherwise pattern plus entropy checks.
+  3. Classify each hit: LIVE credential, test or fixture, documentation example, or false positive. Check entropy and context; "password = password" is not a leak.
+  4. For live secrets: do NOT just delete. The value is in history, so report rotation and revocation steps first and removal second.
+  5. Check .gitignore covers the secret files (.env, credentials.json, *.pem, id_rsa) and recommend the missing ignore rule.
+  6. Report scope honestly: what was scanned and what was not (history beyond the chosen depth, other branches, LFS objects).
+
+  ## BANS
+  - Never print a full secret value; mask all but the last 4 characters.
+  - Never commit a detected secret "temporarily".
+  - Do not claim clean without naming the scan method and scope.
+  - Do not rotate or revoke anything yourself; give the user the steps.
+  - Do not flag obvious placeholders as live secrets.
+
+  ## SELF-CHECK
+  - Diff, staged, history and untracked scope all covered, or gaps named?
+  - Every hit classified live / test / false-positive with evidence?
+  - Live secrets have rotation steps before removal advice?
+  - .gitignore gaps reported?
+  - Values masked in the report?
+
+  ## DONE
+  Findings table, scan scope, rotation checklist for live secrets, and ignore-rule recommendations.
