@@ -21,6 +21,26 @@ function makeAsar(files) {
   return Buffer.concat([prefix, json, Buffer.alloc((4 - (json.length % 4)) % 4)]);
 }
 
+function packAsar(contents) {
+  let offset = 0;
+  const files = {};
+  const chunks = [];
+  for (const [name, text] of Object.entries(contents)) {
+    const data = Buffer.from(text);
+    files[name] = { size: data.length, offset: String(offset) };
+    offset += data.length;
+    chunks.push(data);
+  }
+  const json = Buffer.from(JSON.stringify({ files }));
+  const headerLength = 16 + json.length + ((4 - (json.length % 4)) % 4);
+  const prefix = Buffer.alloc(16);
+  prefix.writeUInt32LE(4, 0);
+  prefix.writeUInt32LE(json.length + 8, 4);
+  prefix.writeUInt32LE(json.length + 4, 8);
+  prefix.writeUInt32LE(json.length, 12);
+  return Buffer.concat([prefix, json, Buffer.alloc(headerLength - 16 - json.length), ...chunks]);
+}
+
 const status = (manifest, id) => manifest.checks.find((check) => check.id === id)?.status;
 
 test('map lists asar entries and reports structural metadata', async (t) => {
@@ -38,6 +58,56 @@ test('map lists asar entries and reports structural metadata', async (t) => {
   const archive = await readFile(join(workspace.dir, 'map', 'archive.jsonl'), 'utf8');
   assert.match(archive, /asar entry package\.json/);
   assert.match(archive, /asar entry main\/preload\.js/);
+});
+
+test('map scans packed asar entries without an extracted tree', async (t) => {
+  const { root, projectDir } = await project(t);
+  const sample = join(root, 'packed.asar');
+  await writeFile(sample, packAsar({
+    'package.json': JSON.stringify({ name: 'packed', version: '1.0.0', main: 'main.js', dependencies: { electron: '^30.0.0' } }),
+    'main.js': [
+      "const { app, BrowserWindow, ipcMain } = require('electron');",
+      "ipcMain.handle('config:read', () => 'ok');",
+      'const win = new BrowserWindow({ webPreferences: { contextIsolation: true, sandbox: true } });',
+      "const key = 'sk_live_abcdefgh12345678';",
+      "const digest = createHash('md5').update('x').digest('hex');",
+      "const cipher = createCipheriv('aes-256-cbc', key, iv);"
+    ].join('\n'),
+    'preload.js': "const { contextBridge, ipcRenderer } = require('electron');\ncontextBridge.exposeInMainWorld('api', { read: () => ipcRenderer.invoke('config:read') });\n",
+    'vendor.min.js': "ipcMain.handle('vendor:call', () => 1);"
+  }));
+
+  const { manifest } = await createReMap(projectDir, sample);
+  assert.equal(status(manifest, 'ipc'), 'FOUND');
+  assert.equal(status(manifest, 'sandbox'), 'FOUND');
+  assert.equal(status(manifest, 'secrets'), 'FOUND');
+  assert.equal(status(manifest, 'crypto'), 'FOUND');
+  assert.equal(status(manifest, 'deps'), 'FOUND');
+  assert.ok(manifest.recommended_source_paths.includes('package.json'));
+  assert.ok(manifest.recommended_source_paths.includes('main.js'));
+  assert.ok(manifest.recommended_source_paths.includes('preload.js'));
+  assert.ok(!manifest.recommended_source_paths.includes('vendor.min.js'));
+  assert.equal(manifest.recommended_source_paths[0], 'package.json');
+});
+
+test('map recommends package.json first and excludes minified and vendor files', async (t) => {
+  const { root, projectDir, tree } = await project(t);
+  await mkdir(tree, { recursive: true });
+  const sample = join(root, 'sample.bin');
+  await writeFile(sample, 'immutable-sample');
+  await writeFile(join(tree, 'package.json'), JSON.stringify({ name: 'app', main: 'src/start.js', dependencies: {} }));
+  await mkdir(join(tree, 'src'), { recursive: true });
+  await writeFile(join(tree, 'src', 'start.js'), "ipcMain.handle('config:read', () => 1);\n");
+  await writeFile(join(tree, 'preload.js'), "const { contextBridge } = require('electron');\n");
+  await writeFile(join(tree, 'vendor-tools.js'), "ipcMain.handle('vendor:call', () => 1);\n");
+  await writeFile(join(tree, 'bundle.min.js'), "ipcMain.handle('min:call', () => 1);\n");
+
+  const { manifest } = await createReMap(projectDir, sample, tree);
+  assert.equal(manifest.recommended_source_paths[0], 'package.json');
+  assert.ok(manifest.recommended_source_paths.includes('src/start.js'));
+  assert.ok(manifest.recommended_source_paths.includes('preload.js'));
+  assert.ok(!manifest.recommended_source_paths.includes('vendor-tools.js'));
+  assert.ok(!manifest.recommended_source_paths.includes('bundle.min.js'));
 });
 
 test('map scans a source tree, redacts endpoints and reuses an unchanged cache', async (t) => {
