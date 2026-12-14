@@ -50,6 +50,7 @@ export interface ReMapManifest {
   cache_hit?: boolean;
   formats: string[];
   suggested_skills: string[];
+  recommended_source_paths: string[];
   checks: ReMapCheck[];
 }
 

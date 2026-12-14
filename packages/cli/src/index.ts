@@ -43,7 +43,8 @@ import {
   listReWorkspaces,
   findReEvidence
 } from "aiskills-core";
-import { createReMap } from "aiskills-core";
+import { createReMap, runReaHandoff, REA_SEMANTIC_MODES } from "aiskills-core";
+import type { ReaSemanticMode } from "aiskills-core";
 import { getBuiltInPacksDirectory, PackRegistry } from "aiskills-core";
 import type { VerificationCheck } from "aiskills-core";
 import { createBuiltInAdapters, detectAgents, SAFE_READ_PERMISSIONS } from "aiskills-adapters-local";
@@ -354,10 +355,25 @@ async function reCommand(args: string[]): Promise<number> {
   }
   if (sub === 'map') {
     const sample = args[1];
-    if (!sample) { logger.error('Usage: aiskills re map <sample-path|workspace-dir> [--extracted=<dir>] [--force]'); return 2; }
+    if (!sample) { logger.error('Usage: aiskills re map <sample-path|workspace-dir> [--extracted=<dir>] [--force] [--handoff=rea] [--rea-mode=structure-only|complete]'); return 2; }
+    const handoff = option(args, 'handoff');
+    if (handoff !== undefined && handoff !== 'rea') { logger.error('Unsupported --handoff value; only --handoff=rea is supported.'); return 2; }
+    const mode = (option(args, 'rea-mode') ?? 'complete') as ReaSemanticMode;
+    if (!REA_SEMANTIC_MODES.includes(mode)) { logger.error(`Invalid --rea-mode: ${mode}`); return 2; }
     const result = await createReMap(context.root, sample, option(args, 'extracted'), { force: args.includes('--force') });
-    console.log(JSON.stringify({ workspace: result.workspace.dir, sha256: result.workspace.manifest.sample.sha256, map: join(result.workspace.dir, 'map'), ...result.manifest }, null, 2));
-    return 0;
+    const output: Record<string, unknown> = { workspace: result.workspace.dir, sha256: result.workspace.manifest.sample.sha256, map: join(result.workspace.dir, 'map'), ...result.manifest };
+    let code = 0;
+    if (handoff === 'rea') {
+      const handoffResult = await runReaHandoff(result.workspace, result.manifest, { mode });
+      output.handoff = handoffResult;
+      if (!handoffResult.available || handoffResult.error) {
+        if (handoffResult.install_hint) logger.error(handoffResult.install_hint);
+        if (handoffResult.error) logger.error(handoffResult.error);
+        code = 1;
+      }
+    }
+    console.log(JSON.stringify(output, null, 2));
+    return code;
   }
   if (sub === 'record') {
     const dir = args[1];

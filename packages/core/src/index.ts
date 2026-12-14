@@ -221,7 +221,7 @@ export function createLogger(level: LogLevel = "info"): Logger {
 }
 
 export function getVersion(): string {
-  return "0.2.0-beta.2";
+  return "0.2.0-beta.4";
 }
 
 export type ClaimState = "VERIFIED" | "SUPPORTED" | "LIKELY" | "UNVERIFIED" | "CONTRADICTED" | "UNKNOWN";
@@ -1281,3 +1281,4 @@ export * from "./orchestration.js";
 export * from "./smurf.js";
 export * from "./re.js";
 export * from "./re-map.js";
+export * from "./re-handoff.js";
