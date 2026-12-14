@@ -1,0 +1,285 @@
+{
+ "app": "claude_desktop",
+ "facts": [
+  {
+   "id": "id.product",
+   "category": "Identity",
+   "expected": "@ant/desktop 18.19841.1 productName Claude",
+   "evidence": "package.json",
+   "form": "static"
+  },
+  {
+   "id": "id.main",
+   "category": "Identity",
+   "expected": "main=.vite/build/launcher.js",
+   "evidence": "package.json",
+   "form": "static"
+  },
+  {
+   "id": "id.preload",
+   "category": "Identity",
+   "expected": "preload chunks under .vite/build",
+   "evidence": "extracted tree",
+   "form": "static"
+  },
+  {
+   "id": "id.renderer",
+   "category": "Identity",
+   "expected": "renderer/window bundles under .vite/build",
+   "evidence": "extracted tree",
+   "form": "static"
+  },
+  {
+   "id": "tb.nodeIntegration",
+   "category": "Trust",
+   "expected": "sandbox+contextIsolation in window modules",
+   "evidence": "aboutWindow.js 2/5/7",
+   "form": "static"
+  },
+  {
+   "id": "tb.contextIsolation",
+   "category": "Trust",
+   "expected": "contextIsolation referenced",
+   "evidence": "aboutWindow.js",
+   "form": "static"
+  },
+  {
+   "id": "tb.sandbox",
+   "category": "Trust",
+   "expected": "sandbox referenced",
+   "evidence": "aboutWindow.js",
+   "form": "static"
+  },
+  {
+   "id": "tb.utility",
+   "category": "Trust",
+   "expected": "workers (file-index/heavy-work/frame-local)",
+   "evidence": ".vite/build",
+   "form": "static"
+  },
+  {
+   "id": "ipc.count",
+   "category": "IPC",
+   "expected": "app:*, desktop:*, mcp:* groups; 4732 raw hits",
+   "evidence": "map",
+   "form": "static"
+  },
+  {
+   "id": "ipc.names",
+   "category": "IPC",
+   "expected": "app:crash, app:logs, app:partitions, mcp:worker-message",
+   "evidence": ".vite/build",
+   "form": "static"
+  },
+  {
+   "id": "ipc.handlers",
+   "category": "IPC",
+   "expected": "main handler modules present",
+   "evidence": ".vite/build",
+   "form": "static"
+  },
+  {
+   "id": "ipc.bridge",
+   "category": "IPC",
+   "expected": "contextBridge APIs (6)",
+   "evidence": "REA run",
+   "form": "static"
+  },
+  {
+   "id": "auth.provider",
+   "category": "Auth",
+   "expected": "claude.ai account auth",
+   "evidence": "endpoints",
+   "form": "static"
+  },
+  {
+   "id": "auth.oauth",
+   "category": "Auth",
+   "expected": "OAuth via claude.ai",
+   "evidence": "endpoints",
+   "form": "static"
+  },
+  {
+   "id": "auth.storage",
+   "category": "Auth",
+   "expected": "keychain/safeStorage refs",
+   "evidence": "index chunks",
+   "form": "static"
+  },
+  {
+   "id": "sec.storage",
+   "category": "Secrets",
+   "expected": "safeStorage/keychain references",
+   "evidence": "index chunks",
+   "form": "static"
+  },
+  {
+   "id": "sec.tokens",
+   "category": "Secrets",
+   "expected": "token/api-key/private-key strings in sdk/worker",
+   "evidence": "worker/sdk",
+   "form": "static"
+  },
+  {
+   "id": "sec.consumer",
+   "category": "Secrets",
+   "expected": "API/agent calls",
+   "evidence": "sdk",
+   "form": "static"
+  },
+  {
+   "id": "net.product",
+   "category": "Network",
+   "expected": "claude.ai, preview.claude.ai, claude.com",
+   "evidence": "endpoints map",
+   "form": "static"
+  },
+  {
+   "id": "net.downloads",
+   "category": "Network",
+   "expected": "downloads.claude.ai (apt, model-catalog, claude-code-releases)",
+   "evidence": "endpoints map",
+   "form": "static"
+  },
+  {
+   "id": "net.other",
+   "category": "Network",
+   "expected": "github, sentry",
+   "evidence": "endpoints map",
+   "form": "static"
+  },
+  {
+   "id": "upd.mechanism",
+   "category": "Updater",
+   "expected": "autoUpdater",
+   "evidence": "chunks",
+   "form": "static"
+  },
+  {
+   "id": "upd.feed",
+   "category": "Updater",
+   "expected": "updateUrl + downloads.claude.ai/claude-desktop/apt/stable",
+   "evidence": "chunks",
+   "form": "static"
+  },
+  {
+   "id": "upd.trust",
+   "category": "Updater",
+   "expected": "electron-updater signature support (per feed config)",
+   "evidence": "chunks",
+   "form": "static"
+  },
+  {
+   "id": "upd.policy",
+   "category": "Updater",
+   "expected": "autoUpdater events/quitAndInstall",
+   "evidence": "chunks",
+   "form": "static"
+  },
+  {
+   "id": "rt.mcp",
+   "category": "Runtime",
+   "expected": "claude-for-chrome-mcp, computer-use-mcp, imagine-server",
+   "evidence": "package.json",
+   "form": "static"
+  },
+  {
+   "id": "rt.worker",
+   "category": "Runtime",
+   "expected": "file-index-worker/sdk, spawn/child_process",
+   "evidence": "chunks",
+   "form": "static"
+  },
+  {
+   "id": "rt.native",
+   "category": "Runtime",
+   "expected": "@ant/claude-native, @ant/claude-swift",
+   "evidence": "package.json",
+   "form": "static"
+  },
+  {
+   "id": "rt.pty",
+   "category": "Runtime",
+   "expected": "optional node-pty",
+   "evidence": "package.json optionalDependencies",
+   "form": "static"
+  },
+  {
+   "id": "sb.agent",
+   "category": "Sandbox",
+   "expected": "sandbox/cgroup signals; tool isolation unproven",
+   "evidence": "chunks",
+   "form": "static"
+  },
+  {
+   "id": "sb.fs",
+   "category": "Sandbox",
+   "expected": "no bwrap/landlock found",
+   "evidence": "absence",
+   "form": "static"
+  },
+  {
+   "id": "sb.renderer",
+   "category": "Sandbox",
+   "expected": "sandbox+contextIsolation windows",
+   "evidence": "aboutWindow.js",
+   "form": "static"
+  },
+  {
+   "id": "nat.list",
+   "category": "Native",
+   "expected": "claude-native, claude-swift, file-index-worker",
+   "evidence": "package.json",
+   "form": "static"
+  },
+  {
+   "id": "perm.caps",
+   "category": "Permissions",
+   "expected": "chrome control, computer-use, imagine",
+   "evidence": "deps",
+   "form": "static"
+  },
+  {
+   "id": "rem.protocol",
+   "category": "Remote",
+   "expected": "claude.ai web/MCP surface",
+   "evidence": "endpoints",
+   "form": "static"
+  },
+  {
+   "id": "rem.ingress",
+   "category": "Remote",
+   "expected": "MCP workers (mcp:worker-*)",
+   "evidence": "chunks",
+   "form": "static"
+  },
+  {
+   "id": "data.stores",
+   "category": "Data",
+   "expected": "not mapped",
+   "evidence": "NOT_CHECKED",
+   "form": "static"
+  },
+  {
+   "id": "risk.list",
+   "category": "Risk",
+   "expected": "MCP/computer-use/native surface; secrets unproven; handler authz unproven",
+   "evidence": "report",
+   "form": "static"
+  },
+  {
+   "id": "flow.e2e",
+   "category": "Flow",
+   "expected": "launcher->windows/workers->claude.ai+MCP/tools->updater",
+   "evidence": "report",
+   "form": "static"
+  },
+  {
+   "id": "unknown.decl",
+   "category": "Unknowns",
+   "expected": "call/data flow, runtime, decomp, handler authz NOT_CHECKED",
+   "evidence": "report",
+   "form": "static"
+  }
+ ]
+}

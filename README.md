@@ -54,6 +54,43 @@ browser flow, then explicit user preferences can influence future routing.
 External pages and inferred observations remain untrusted candidate data and
 cannot grant access.
 
+## Benchmarks
+
+### Reverse engineering: `aiskills re map` vs REA 7.0.0
+
+Measured on three shipped Electron apps (Turnstone 0.92.4, T3 Code 0.1.16,
+Claude Desktop 18.19841.1) against a frozen 40-fact checklist and six flow
+chains per app. Aiskills ran `re map` plus the reverse-engineering skills; REA
+ran complete semantic analysis on the app entry files, plus a whole-tree run on
+one app.
+
+| | Aiskills | REA |
+|---|---:|---:|
+| Checklist facts (of 240) | **203 (85%)** | 17 (7%) |
+| Flow chains (of 90) | **47** | 5 |
+| Facts with a file/line citation | **81%** | 2.5% |
+| Tool time, 3 apps | **6.7 s** | 180 s |
+| Agent-facing context | **8.1k tokens** | 13.0k tokens |
+| Evidence on disk | **14.9 MB** | 158 MB |
+
+- Aiskills maps 409–1,918 files in 1.6–2.6 s and surfaces auth, secrets,
+  updater, network, native dependencies and sandbox signals in one pass. REA
+  returns precise, evidence-ID-backed facts for sources it can parse.
+- On bundled Electron, REA does not identify preloads, so it reports zero IPC
+  channels, browser windows and bridge APIs. Its whole-tree run (805 files,
+  8m48s, 139 MB) scored lower than its four-file run: 4/80 vs 6/80.
+- Aiskills cannot prove call or data flow. Flow chains stay at 3/5, and
+  `contextBridge` APIs and updater trust are gaps.
+
+Limits: 40 facts per app were frozen before scoring (2 = cited, 1 = mentioned,
+0 = absent); one host and one model; single run per cell; tool time excludes
+agent report-writing; scoring is an author-written keyword rubric; native
+providers (Ghidra, IDA, Hopper, Frida) were not installed for either arm. Read
+the full [report](benchmarks/results/rea-v3/REPORT.md) and
+[raw scores](benchmarks/results/rea-v3/results.csv) before quoting a number.
+
+![Aiskills vs REA on three Electron apps](benchmarks/results/rea-v3/card-overview.png)
+
 ## Requirements
 
 - Node.js 20 or newer

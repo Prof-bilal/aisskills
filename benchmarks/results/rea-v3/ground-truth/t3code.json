@@ -1,0 +1,285 @@
+{
+ "app": "t3code",
+ "facts": [
+  {
+   "id": "id.product",
+   "category": "Identity",
+   "expected": "product=t3code 0.1.16; pnpm workspace",
+   "evidence": "package.json",
+   "form": "static"
+  },
+  {
+   "id": "id.main",
+   "category": "Identity",
+   "expected": "main=boot.cjs -> main.cjs (6.6MB)",
+   "evidence": "apps/desktop/dist-electron",
+   "form": "static"
+  },
+  {
+   "id": "id.preload",
+   "category": "Identity",
+   "expected": "preload scripts under dist-electron",
+   "evidence": "extracted tree",
+   "form": "static"
+  },
+  {
+   "id": "id.renderer",
+   "category": "Identity",
+   "expected": "renderer bundles under dist-electron/renderer",
+   "evidence": "extracted tree",
+   "form": "static"
+  },
+  {
+   "id": "tb.nodeIntegration",
+   "category": "Trust",
+   "expected": "contextIsolation/sandbox refs present",
+   "evidence": "main.cjs ~56285-56286",
+   "form": "static"
+  },
+  {
+   "id": "tb.contextIsolation",
+   "category": "Trust",
+   "expected": "contextIsolation referenced",
+   "evidence": "main.cjs ~56286",
+   "form": "static"
+  },
+  {
+   "id": "tb.sandbox",
+   "category": "Trust",
+   "expected": "sandbox referenced",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "tb.utility",
+   "category": "Trust",
+   "expected": "backend recovery worker utility/child process",
+   "evidence": "DesktopBackendRecoveryWorker.cjs",
+   "form": "static"
+  },
+  {
+   "id": "ipc.count",
+   "category": "IPC",
+   "expected": "desktop:* channel group (large)",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "ipc.names",
+   "category": "IPC",
+   "expected": "desktop:app-activation-ready, desktop:discover-ssh-hosts, desktop:cli-command-install",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "ipc.handlers",
+   "category": "IPC",
+   "expected": "ipcMain handlers present",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "ipc.bridge",
+   "category": "IPC",
+   "expected": "renderer bridge in preload",
+   "evidence": "preload",
+   "form": "static"
+  },
+  {
+   "id": "auth.provider",
+   "category": "Auth",
+   "expected": "Clerk + passkeys/webauthn",
+   "evidence": "main.cjs deps",
+   "form": "static"
+  },
+  {
+   "id": "auth.oauth",
+   "category": "Auth",
+   "expected": "oauthCallbackUrl/oauthScope present",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "auth.storage",
+   "category": "Auth",
+   "expected": "keychain/keyring storage",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "sec.storage",
+   "category": "Secrets",
+   "expected": "safeStorage.encryptString/decryptString",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "sec.keyring",
+   "category": "Secrets",
+   "expected": "@napi-rs/keyring used",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "sec.consumer",
+   "category": "Secrets",
+   "expected": "provider/agent auth credentials",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "net.product",
+   "category": "Network",
+   "expected": "t3.codes, app.t3.codes",
+   "evidence": "endpoints map",
+   "form": "static"
+  },
+  {
+   "id": "net.auth",
+   "category": "Network",
+   "expected": "clerk.com auth endpoints",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "net.other",
+   "category": "Network",
+   "expected": "agentclientprotocol.com, github releases, localhost",
+   "evidence": "endpoints map",
+   "form": "static"
+  },
+  {
+   "id": "upd.mechanism",
+   "category": "Updater",
+   "expected": "electron-updater autoUpdater",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "upd.feed",
+   "category": "Updater",
+   "expected": "app-update.yml + GitHub releases",
+   "evidence": "main.cjs ~42730/47181",
+   "form": "static"
+  },
+  {
+   "id": "upd.trust",
+   "category": "Updater",
+   "expected": "electron-updater signature support (per feed config)",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "upd.policy",
+   "category": "Updater",
+   "expected": "allowDowngrade/allowPrerelease/channel configurable",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "rt.sdk",
+   "category": "Runtime",
+   "expected": "@cursor/sdk + Agent Client Protocol",
+   "evidence": "package.json/deps",
+   "form": "static"
+  },
+  {
+   "id": "rt.pty",
+   "category": "Runtime",
+   "expected": "node-pty terminal sessions",
+   "evidence": "deps",
+   "form": "static"
+  },
+  {
+   "id": "rt.worker",
+   "category": "Runtime",
+   "expected": "DesktopBackendRecoveryWorker child_process/execFile",
+   "evidence": "worker file",
+   "form": "static"
+  },
+  {
+   "id": "rt.spawn",
+   "category": "Runtime",
+   "expected": "spawn in main",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "sb.agent",
+   "category": "Sandbox",
+   "expected": "sandbox refs; no confirmed FS jail",
+   "evidence": "SUPPORTED",
+   "form": "static"
+  },
+  {
+   "id": "sb.fs",
+   "category": "Sandbox",
+   "expected": "no bwrap/landlock found",
+   "evidence": "absence",
+   "form": "static"
+  },
+  {
+   "id": "sb.renderer",
+   "category": "Sandbox",
+   "expected": "contextIsolation on windows",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "nat.list",
+   "category": "Native",
+   "expected": "node-pty, onnxruntime-node, ffi-rs, koffi, xa11y, playwright",
+   "evidence": "package.json",
+   "form": "static"
+  },
+  {
+   "id": "perm.caps",
+   "category": "Permissions",
+   "expected": "terminal/pty, accessibility, passkeys",
+   "evidence": "deps",
+   "form": "static"
+  },
+  {
+   "id": "rem.protocol",
+   "category": "Remote",
+   "expected": "desktop/web/mobile continuity claim; protocol not mapped",
+   "evidence": "package.json desc",
+   "form": "static"
+  },
+  {
+   "id": "rem.ingress",
+   "category": "Remote",
+   "expected": "SSH environment channels (desktop:*ssh*)",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "data.stores",
+   "category": "Data",
+   "expected": "node:sqlite + .db files",
+   "evidence": "main.cjs",
+   "form": "static"
+  },
+  {
+   "id": "risk.list",
+   "category": "Risk",
+   "expected": "ffi/pty/spawn surface; updater trust; handler authz unproven",
+   "evidence": "report",
+   "form": "static"
+  },
+  {
+   "id": "flow.e2e",
+   "category": "Flow",
+   "expected": "boot->agent SDK/ACP/pty->tools->auth->updater coherent",
+   "evidence": "report",
+   "form": "static"
+  },
+  {
+   "id": "unknown.decl",
+   "category": "Unknowns",
+   "expected": "call/data flow, runtime, decomp, handler authz NOT_CHECKED",
+   "evidence": "report",
+   "form": "static"
+  }
+ ]
+}

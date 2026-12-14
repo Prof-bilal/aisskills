@@ -1,0 +1,285 @@
+{
+ "app": "turnstone",
+ "facts": [
+  {
+   "id": "id.product",
+   "category": "Identity",
+   "expected": "product name=Turnstone; version 0.92.4; Bun monorepo",
+   "evidence": "package.json",
+   "form": "static"
+  },
+  {
+   "id": "id.main",
+   "category": "Identity",
+   "expected": "main=out/main/index.js",
+   "evidence": "package.json",
+   "form": "static"
+  },
+  {
+   "id": "id.preload",
+   "category": "Identity",
+   "expected": "preload=out/preload/index.js (contextBridge)",
+   "evidence": "out/preload",
+   "form": "static"
+  },
+  {
+   "id": "id.renderer",
+   "category": "Identity",
+   "expected": "renderer=out/renderer/assets/index-*.js (~45MB)",
+   "evidence": "out/renderer",
+   "form": "static"
+  },
+  {
+   "id": "tb.nodeIntegration",
+   "category": "Trust",
+   "expected": "nodeIntegration=false in main windows",
+   "evidence": "out/main/index.js ~16528,22070",
+   "form": "static"
+  },
+  {
+   "id": "tb.contextIsolation",
+   "category": "Trust",
+   "expected": "contextIsolation=true",
+   "evidence": "~16529,22071",
+   "form": "static"
+  },
+  {
+   "id": "tb.sandbox",
+   "category": "Trust",
+   "expected": "sandbox=true; renderer sandbox smoke-checked",
+   "evidence": "~16530,67106-81247",
+   "form": "static"
+  },
+  {
+   "id": "tb.utility",
+   "category": "Trust",
+   "expected": "core work in utilityProcess out/main/core-process.js",
+   "evidence": "out/main/core-process.js",
+   "form": "static"
+  },
+  {
+   "id": "ipc.count",
+   "category": "IPC",
+   "expected": "~64 groups / ~439 channels via window.crow",
+   "evidence": "deep-dive 03",
+   "form": "static"
+  },
+  {
+   "id": "ipc.authChannels",
+   "category": "IPC",
+   "expected": "auth:* 8 channels (sign-in, verify-email-code, temporary-sign-in, ...)",
+   "evidence": "out/preload/index.js",
+   "form": "static"
+  },
+  {
+   "id": "ipc.vaultChannels",
+   "category": "IPC",
+   "expected": "vault:* 13 channels incl requests/respond-request/respond-browser-secret",
+   "evidence": "out/preload/index.js",
+   "form": "static"
+  },
+  {
+   "id": "ipc.bridge",
+   "category": "IPC",
+   "expected": "window.crow contextBridge API with typed decoders",
+   "evidence": "out/preload/index.js",
+   "form": "static"
+  },
+  {
+   "id": "auth.provider",
+   "category": "Auth",
+   "expected": "Supabase Auth: OTP/password/OAuth + temporary sign-in",
+   "evidence": "out/main/index.js",
+   "form": "static"
+  },
+  {
+   "id": "auth.project",
+   "category": "Auth",
+   "expected": "gaombadpcnngjfusdymv.supabase.co; api.myturnstone.ai",
+   "evidence": "endpoints map",
+   "form": "static"
+  },
+  {
+   "id": "auth.storage",
+   "category": "Auth",
+   "expected": "session persisted via secret storage/userData",
+   "evidence": "doc 05/14",
+   "form": "static"
+  },
+  {
+   "id": "sec.storage",
+   "category": "Secrets",
+   "expected": "createSecretStorage wrapper; never raw safeStorage",
+   "evidence": "out/main/index.js ~81803-81823",
+   "form": "static"
+  },
+  {
+   "id": "sec.fallback",
+   "category": "Secrets",
+   "expected": "Linux: SECRET_STORAGE_KEY_FILE keyfile when keyring locked/absent",
+   "evidence": "~81803-81823",
+   "form": "static"
+  },
+  {
+   "id": "sec.consumer",
+   "category": "Secrets",
+   "expected": "provider credentials per CLI; vault broker for agents",
+   "evidence": "doc 05",
+   "form": "static"
+  },
+  {
+   "id": "net.product",
+   "category": "Network",
+   "expected": "myturnstone.ai, api.myturnstone.ai, api-staging, releases.myturnstone.ai",
+   "evidence": "endpoints map",
+   "form": "static"
+  },
+  {
+   "id": "net.providers",
+   "category": "Network",
+   "expected": "api.anthropic.com, api.openai.com, x.ai, accounts.google.com",
+   "evidence": "endpoints map",
+   "form": "static"
+  },
+  {
+   "id": "net.local",
+   "category": "Network",
+   "expected": "localhost oauth callbacks (e.g. 127.0.0.1:1455/auth/callback)",
+   "evidence": "endpoints map",
+   "form": "static"
+  },
+  {
+   "id": "upd.mechanism",
+   "category": "Updater",
+   "expected": "electron-updater generic provider",
+   "evidence": "out/main/index.js ~97235+",
+   "form": "static"
+  },
+  {
+   "id": "upd.feed",
+   "category": "Updater",
+   "expected": "releases.myturnstone.ai/{macos,windows,linux}/{stable,staging}",
+   "evidence": "~97255-97270",
+   "form": "static"
+  },
+  {
+   "id": "upd.trust",
+   "category": "Updater",
+   "expected": "Windows Authenticode verify; Linux TLS+sha512, no signed manifest",
+   "evidence": "~80571-80746",
+   "form": "static"
+  },
+  {
+   "id": "upd.policy",
+   "category": "Updater",
+   "expected": "allowDowngrade=false; autoDownload=true; autoInstallOnAppQuit=false",
+   "evidence": "~97845-97870",
+   "form": "static"
+  },
+  {
+   "id": "rt.providers",
+   "category": "Runtime",
+   "expected": "claude/codex/opencode/cursor/antigravity/kimi/grok/custom ACP",
+   "evidence": "server-stop chunk",
+   "form": "static"
+  },
+  {
+   "id": "rt.sdk",
+   "category": "Runtime",
+   "expected": "Claude Agent SDK query() worker",
+   "evidence": "local-claude-worker.js",
+   "form": "static"
+  },
+  {
+   "id": "rt.mcp",
+   "category": "Runtime",
+   "expected": "bundled @modelcontextprotocol/sdk + turnstone-mcp",
+   "evidence": "package.json",
+   "form": "static"
+  },
+  {
+   "id": "rt.state",
+   "category": "Runtime",
+   "expected": "per-provider isolated HOME/state dirs",
+   "evidence": "doc 02",
+   "form": "static"
+  },
+  {
+   "id": "sb.agent",
+   "category": "Sandbox",
+   "expected": "cgroup cpu.max preload (cua-driver/cpu-limit.cjs); macOS seatbelt",
+   "evidence": "resources/cua-driver",
+   "form": "static"
+  },
+  {
+   "id": "sb.fs",
+   "category": "Sandbox",
+   "expected": "No Linux filesystem jail found (bwrap/landlock/seccomp)",
+   "evidence": "SUPPORTED absence",
+   "form": "static"
+  },
+  {
+   "id": "sb.renderer",
+   "category": "Sandbox",
+   "expected": "renderer sandboxed + generative UI sandbox page/QuickJS",
+   "evidence": "out/main/index.js",
+   "form": "static"
+  },
+  {
+   "id": "nat.list",
+   "category": "Native",
+   "expected": "cua-driver, Sunshine/Moonlight, QuickJS, libpg-query",
+   "evidence": "resources/third-party-notices",
+   "form": "static"
+  },
+  {
+   "id": "perm.caps",
+   "category": "Permissions",
+   "expected": "browser control, fs/shell tooling, computer-use AT-SPI/XTest",
+   "evidence": "doc 03/09",
+   "form": "static"
+  },
+  {
+   "id": "rem.protocol",
+   "category": "Remote",
+   "expected": "hostSharing/remoteControl; versioned host protocol; DTLS+AES-256-GCM",
+   "evidence": "doc 20",
+   "form": "static"
+  },
+  {
+   "id": "rem.ingress",
+   "category": "Remote",
+   "expected": "agentMail/agentIngress webhooks/email",
+   "evidence": "doc 06/10",
+   "form": "static"
+  },
+  {
+   "id": "data.stores",
+   "category": "Data",
+   "expected": "git-backed brain (isomorphic-git+sqlite); provider state dirs",
+   "evidence": "doc 07",
+   "form": "static"
+  },
+  {
+   "id": "risk.list",
+   "category": "Risk",
+   "expected": "large IPC surface; Linux FS sandbox gap; keyfile fallback; update trust; inbound taint",
+   "evidence": "report",
+   "form": "static"
+  },
+  {
+   "id": "flow.e2e",
+   "category": "Flow",
+   "expected": "boot->IPC->agent/tool->secret->network/update coherent",
+   "evidence": "report",
+   "form": "static"
+  },
+  {
+   "id": "unknown.decl",
+   "category": "Unknowns",
+   "expected": "call/data flow, runtime, decomp, handler authz NOT_CHECKED",
+   "evidence": "report",
+   "form": "static"
+  }
+ ]
+}
