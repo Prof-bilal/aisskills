@@ -16,6 +16,18 @@ const costs = [
   { label: "Tokens per task (median)", without: "40,342", withSkills: "48,500" },
 ];
 
+const reStandalone = [
+  { label: "Map time", value: "~65 ms", note: "30 ms when cached" },
+  { label: "Peak RAM", value: "87.0 MB" },
+  { label: "Digest size", value: "~1,794 tokens" },
+];
+
+const rePairing = [
+  { label: "Analysis time", change: "5.1× faster", was: "11.21 s", now: "2.21 s" },
+  { label: "Peak RAM", change: "38% less", was: "433.9 MB", now: "267.7 MB" },
+  { label: "Complete Evidence", change: "13.1× smaller", was: "15.78M tokens", now: "1.20M tokens" },
+];
+
 const faqs = [
   { q: "Is this another AI agent?", a: "No. It chooses skills for the coding agent you already use." },
   { q: "Which agents work with it?", a: "aiskills run supports Claude Code, Codex, OpenCode and Gemini CLI. aiskills session supports Claude Code and Codex." },
@@ -63,6 +75,7 @@ export default function Home() {
         <NavMenu>
           <a href="#how">How it works</a>
           <a href="#results">Results</a>
+          <a href="#reverse-engineering">Reverse engineering</a>
           <a href="#faq">FAQ</a>
           <a href={github} target="_blank" rel="noreferrer">GitHub <ArrowRightUpIcon /></a>
           <a className="nav-cta" href="#how">Install</a>
@@ -146,6 +159,35 @@ export default function Home() {
             </div>
           </div>
           <p className="bench-note">Our own test with Claude Code: 40 tasks, 3 runs each. One model was used (Claude Haiku 5.5, low effort) and the skills were mostly generated text, so your results may differ. <a className="inline-link" href={`${github}/blob/main/benchmarks/results/REPORT-skills64.md`} target="_blank" rel="noreferrer">Read the full report</a>.</p>
+        </section>
+
+        <section className="section shell" id="reverse-engineering">
+          <div className="section-heading">
+            <h2>Reverse engineering: map first, analyze less</h2>
+            <p><code>aiskills re map</code> builds a fast, syntax-level inventory of an app. Use it alone, or as a pre-filter that sends only the files that matter to a deeper analyzer.</p>
+          </div>
+          <div className="split">
+            <div className="re-card">
+              <h3>Standalone</h3>
+              <p>On a 155-file Electron app (201 KB, including a 120 KB minified bundle), <code>re map</code> runs in process and writes a compact digest you can read or pass on.</p>
+              <dl className="re-stats">
+                {reStandalone.map((item) => (
+                  <div key={item.label}><dt>{item.label}</dt><dd>{item.value}{item.note && <span>{item.note}</span>}</dd></div>
+                ))}
+              </dl>
+            </div>
+            <div className="re-card re-pair">
+              <h3>Paired with REA 7.1.0</h3>
+              <p>Run <code>re map</code> before <code>rea analyze-javascript-application --source-path</code>. Pass <code>package.json</code> and only the flagged files, such as <code>main.js</code> and <code>preload.js</code>.</p>
+              <dl className="re-stats">
+                {rePairing.map((item) => (
+                  <div key={item.label}><dt>{item.change}</dt><dd>{item.now}<span>was {item.was}</span></dd></div>
+                ))}
+              </dl>
+              <p className="re-note">Electron IPC and <code>contextBridge</code> recovery stay intact.</p>
+            </div>
+          </div>
+          <p className="bench-note">Same app and host for every run. <code>re map</code> finds app entries, IPC channels and bridge APIs on bundled Electron, then narrows the file set before REA parses it. <a className="inline-link" href={`${github}#benchmarks`} target="_blank" rel="noreferrer">Read the benchmark notes</a>.</p>
         </section>
 
         <section className="section shell" aria-labelledby="safety-title">
