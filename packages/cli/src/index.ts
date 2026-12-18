@@ -355,12 +355,12 @@ async function reCommand(args: string[]): Promise<number> {
   }
   if (sub === 'map') {
     const sample = args[1];
-    if (!sample) { logger.error('Usage: aiskills re map <sample-path|workspace-dir> [--extracted=<dir>] [--force] [--handoff=rea] [--rea-mode=structure-only|complete]'); return 2; }
+    if (!sample) { logger.error('Usage: aiskills re map <sample-path|workspace-dir> [--extracted=<dir>] [--ui] [--force] [--handoff=rea] [--rea-mode=structure-only|complete]'); return 2; }
     const handoff = option(args, 'handoff');
     if (handoff !== undefined && handoff !== 'rea') { logger.error('Unsupported --handoff value; only --handoff=rea is supported.'); return 2; }
     const mode = (option(args, 'rea-mode') ?? 'complete') as ReaSemanticMode;
     if (!REA_SEMANTIC_MODES.includes(mode)) { logger.error(`Invalid --rea-mode: ${mode}`); return 2; }
-    const result = await createReMap(context.root, sample, option(args, 'extracted'), { force: args.includes('--force') });
+    const result = await createReMap(context.root, sample, option(args, 'extracted'), { force: args.includes('--force'), ui: args.includes('--ui') });
     const output: Record<string, unknown> = { workspace: result.workspace.dir, sha256: result.workspace.manifest.sample.sha256, map: join(result.workspace.dir, 'map'), ...result.manifest };
     let code = 0;
     if (handoff === 'rea') {
