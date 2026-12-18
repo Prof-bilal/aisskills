@@ -12,7 +12,7 @@ const MAX_RECOMMENDED_SOURCE_PATHS = 25;
 const ASAR_TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.ts', '.json', '.html', '.css']);
 const TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.html', '.json', '.yaml', '.yml', '.txt', '.md', '.map', '.xml', '.plist', '.toml', '.ini', '.py', '.rs', '.go', '.c', '.h', '.cpp', '.java', '.kt', '.swift', '.sh']);
 const PROVIDERS = ['r2', 'rabin2', 'rizin', 'analyzeHeadless', 'ghidra-headless', 'jadx', 'apktool', 'aapt', 'apkanalyzer', 'frida', 'ilspycmd', 'monodis', 'asar', 'objdump', 'llvm-objdump', 'readelf', 'strings', 'file', 'binwalk', 'unblob', 'floss', 'capa', 'strace', 'ltrace', 'gdb', 'rr', 'unsquashfs', 'ubireader_extract_files'];
-interface CachedFileScan { signature: string; format: string; rows: ReMapRow[]; uiRows?: ReMapRow[]; textScanned: boolean; tooLarge: boolean; packageJson: boolean; malformedPackageJson: boolean; matches: Record<string, number>; electron: boolean; dotnet: boolean; recommended: string[]; }
+interface CachedFileScan { signature: string; format: string; rows: ReMapRow[]; uiRows?: ReMapRow[]; uiDeep?: boolean; textScanned: boolean; tooLarge: boolean; packageJson: boolean; malformedPackageJson: boolean; matches: Record<string, number>; electron: boolean; dotnet: boolean; recommended: string[]; }
 
 async function walk(root: string): Promise<string[]> {
   const files: string[] = [];
@@ -274,10 +274,11 @@ function shellQuote(value: string): string {
   return /^[A-Za-z0-9_./:=@-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
-async function generateMap(workspace: ReWorkspace, extractedDir: string | undefined, options: { force?: boolean; ui?: boolean } = {}): Promise<ReMapManifest> {
+async function generateMap(workspace: ReWorkspace, extractedDir: string | undefined, options: { force?: boolean; ui?: boolean; deep?: boolean } = {}): Promise<ReMapManifest> {
   const startedAt = performance.now();
   const force = options.force ?? false;
-  const uiScan = options.ui === true;
+  const uiDeep = options.deep === true;
+  const uiScan = options.ui === true || uiDeep;
   const ui = uiScan ? await import('./re-map-ui.js') : null;
   const mapDir = join(workspace.dir, MAP_DIR);
   await mkdir(mapDir, { recursive: true });
@@ -315,7 +316,7 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
   for (const file of Object.values(priorFiles)) for (const row of file.rows) expectedArtifacts.add(`${row.category}.jsonl`);
   let artifactsExist = true;
   for (const artifact of expectedArtifacts) try { await access(join(mapDir, artifact)); } catch { artifactsExist = false; break; }
-  if (!force && artifactsExist && previous?.scanner_version === SCANNER_VERSION && (!uiScan || previous.ui_scanner_version === ui!.UI_SCANNER_VERSION) && previous.sample_sha256 === workspace.manifest.sample.sha256 && previous.extracted_fingerprint === fingerprint && priorProviderRows === currentProviderRows) return { ...previous, elapsed_ms: performance.now() - startedAt, reused_files: previous.files_scanned, reanalyzed_files: 0, cache_hit: true };
+  if (!force && artifactsExist && previous?.scanner_version === SCANNER_VERSION && (!uiScan || (previous.ui_scanner_version === ui!.UI_SCANNER_VERSION && (previous.ui_deep === true) === uiDeep)) && previous.sample_sha256 === workspace.manifest.sample.sha256 && previous.extracted_fingerprint === fingerprint && priorProviderRows === currentProviderRows) return { ...previous, elapsed_ms: performance.now() - startedAt, reused_files: previous.files_scanned, reanalyzed_files: 0, cache_hit: true };
   const nextFiles: Record<string, CachedFileScan> = {};
   const rows = new Map<string, ReMapRow[]>();
   const uiRows = new Map<string, ReMapRow[]>();
@@ -346,8 +347,9 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
     const relativePath = rootInfo.isDirectory() ? relative(root, path) : basename(path);
     const signature = signatures.get(relativePath)!;
     const prior = !force ? priorFiles[relativePath] : undefined;
-    // A cache entry scanned before --ui existed lacks uiRows; rescan it for UI data.
-    const cached = prior?.signature === signature && (!uiScan || prior.uiRows !== undefined) ? prior : undefined;
+    // A cache entry scanned before --ui existed (or under a different --deep
+    // mode) lacks matching uiRows; rescan it for UI data.
+    const cached = prior?.signature === signature && (!uiScan || (prior.uiRows !== undefined && (prior.uiDeep ?? false) === uiDeep)) ? prior : undefined;
     if (cached) {
       reusedFiles++;
       cached.rows.forEach((row) => add(row.category, row));
@@ -409,7 +411,7 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
             continue;
           }
           const text = bytes.subarray(start, end).toString('utf8');
-          if (uiScan && uiEntry) { fileUiScanned = true; fileUiRows.push(...ui!.scanUiText(text, entry.path)); }
+          if (uiScan && uiEntry) { fileUiScanned = true; fileUiRows.push(...ui!.scanUiText(text, entry.path, { deep: uiDeep })); }
           if (!normalEntry || isMinifiedText(entry.path, text)) continue;
           scannedEntries++;
           isTextScanned = true;
@@ -459,7 +461,7 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
             if (bytesRead <= 0) return;
             totalBudget -= bytesRead;
             fileUiScanned = true;
-            fileUiRows.push(...ui!.scanUiText(slice.subarray(0, bytesRead).toString('utf8'), entry.path));
+            fileUiRows.push(...ui!.scanUiText(slice.subarray(0, bytesRead).toString('utf8'), entry.path, { deep: uiDeep }));
           };
           try {
             for (const entry of pendingUiEntries) {
@@ -483,7 +485,7 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
     textFiles.push(path);
     const text = bytes.toString('utf8');
     scanText(text, relativePath, add, matches);
-    if (uiScan && (TEXT_EXTENSIONS.has(ext) || ui!.UI_EXTRA_EXTENSIONS.has(ext))) { fileUiScanned = true; fileUiRows.push(...ui!.scanUiText(text, relativePath)); }
+    if (uiScan && (TEXT_EXTENSIONS.has(ext) || ui!.UI_EXTRA_EXTENSIONS.has(ext))) { fileUiScanned = true; fileUiRows.push(...ui!.scanUiText(text, relativePath, { deep: uiDeep })); }
     if (basename(path) === 'package.json') {
       isPackageJson = true;
       packageJsonFiles++;
@@ -496,7 +498,7 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
     }
     else if (uiScan && ui!.UI_EXTRA_EXTENSIONS.has(ext)) {
       fileUiScanned = true;
-      fileUiRows.push(...ui!.scanUiText(bytes.toString('utf8'), relativePath));
+      fileUiRows.push(...ui!.scanUiText(bytes.toString('utf8'), relativePath, { deep: uiDeep }));
     }
     if (fileUiScanned) { uiScannedFiles++; fileUiRows.forEach((row) => addUi(row)); }
     const fileRows = [...rows].flatMap(([category, categoryRows]) => categoryRows.slice(before.get(category) ?? 0));
@@ -511,7 +513,7 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
     if (isTextScanned && Object.values(fileMatches).some((added) => added > 0)) fileCandidates.add(relativePath);
     const fileRecommended = recommendedSourcePaths(fileCandidates);
     for (const candidate of fileRecommended) recommended.add(candidate);
-    nextFiles[relativePath] = { signature, format, rows: fileRows, ...(uiScan ? { uiRows: fileUiRows } : {}), textScanned: isTextScanned, tooLarge, packageJson: isPackageJson, malformedPackageJson, matches: fileMatches, electron: hasElectron, dotnet: isDotnet, recommended: fileRecommended };
+    nextFiles[relativePath] = { signature, format, rows: fileRows, ...(uiScan ? { uiRows: fileUiRows, uiDeep } : {}), textScanned: isTextScanned, tooLarge, packageJson: isPackageJson, malformedPackageJson, matches: fileMatches, electron: hasElectron, dotnet: isDotnet, recommended: fileRecommended };
   }
   if (ui) {
     const assetSummary = ui.summarizeUiAssets(files);
@@ -587,13 +589,13 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
     ] : ['No Electron/JavaScript source paths were recommended for this target.', ''])
   ].join('\n');
   await writeFile(join(mapDir, 'map.md'), digest);
-  const result: ReMapManifest = { schema_version: 1, scanner_version: SCANNER_VERSION, ...(uiScan ? { ui_scanner_version: ui!.UI_SCANNER_VERSION } : {}), sample_sha256: workspace.manifest.sample.sha256, extracted_root: rootInfo.isDirectory() ? root : null, extracted_fingerprint: fingerprint, generated_at: new Date().toISOString(), files_scanned: files.length, elapsed_ms: performance.now() - startedAt, reused_files: reusedFiles, reanalyzed_files: reanalyzedFiles, formats: [...formats.keys()].sort(), suggested_skills: [...suggestions].length ? [...suggestions] : hasBinaryInputs ? ['binary-triage'] : [], recommended_source_paths: recommendedSource, checks };
+  const result: ReMapManifest = { schema_version: 1, scanner_version: SCANNER_VERSION, ...(uiScan ? { ui_scanner_version: ui!.UI_SCANNER_VERSION, ...(uiDeep ? { ui_deep: true } : {}) } : {}), sample_sha256: workspace.manifest.sample.sha256, extracted_root: rootInfo.isDirectory() ? root : null, extracted_fingerprint: fingerprint, generated_at: new Date().toISOString(), files_scanned: files.length, elapsed_ms: performance.now() - startedAt, reused_files: reusedFiles, reanalyzed_files: reanalyzedFiles, formats: [...formats.keys()].sort(), suggested_skills: [...suggestions].length ? [...suggestions] : hasBinaryInputs ? ['binary-triage'] : [], recommended_source_paths: recommendedSource, checks };
   await writeFile(coveragePath, JSON.stringify(result, null, 2) + '\n');
   return result;
 }
 
 /** Run or reuse the cheap static map for a sample and optional extracted directory. */
-export async function createReMap(project: string, samplePath: string, extractedDir?: string, options: { force?: boolean; ui?: boolean } = {}): Promise<{ workspace: ReWorkspace; manifest: ReMapManifest }> {
+export async function createReMap(project: string, samplePath: string, extractedDir?: string, options: { force?: boolean; ui?: boolean; deep?: boolean } = {}): Promise<{ workspace: ReWorkspace; manifest: ReMapManifest }> {
   const startedAt = performance.now();
   let workspaceManifest: ReWorkspace['manifest'] | undefined;
   try {

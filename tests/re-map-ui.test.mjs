@@ -64,19 +64,21 @@ test('ui scan maps windows, menus, tokens and perf signals from a source tree', 
   const mapDir = join(workspace.dir, 'map');
   for (const file of UI_FILES) assert.ok(existsSync(join(mapDir, file)), `${file} missing`);
   assert.equal(status(manifest, 'ui-scan'), 'FOUND');
-  assert.equal(manifest.ui_scanner_version, '1');
+  assert.equal(manifest.ui_scanner_version, '2');
 
   const windows = await readFile(join(mapDir, 'ui-windows.jsonl'), 'utf8');
   assert.match(windows, /window ctor BrowserWindow/);
-  assert.match(windows, /webPreferences/);
-  assert.match(windows, /contextIsolation/);
+  assert.match(windows, /width=1200/);
+  assert.match(windows, /frame=false/);
+  assert.match(windows, /titleBarStyle=hidden/);
+  assert.match(windows, /wp\[contextIsolation !sandbox\]/);
   assert.match(windows, /component-file Modal\.tsx/);
   const menus = await readFile(join(mapDir, 'ui-menus.jsonl'), 'utf8');
   assert.match(menus, /Menu\.buildFromTemplate/);
   assert.match(menus, /new Tray/);
   assert.match(menus, /accelerator CmdOrCtrl\+Q/);
   assert.match(menus, /accelerator Alt\+Shift\+I/);
-  assert.match(menus, /keybinding/);
+  assert.match(menus, /key-listener/);
   const tokens = await readFile(join(mapDir, 'ui-tokens.jsonl'), 'utf8');
   assert.match(tokens, /--color-bg: #0b0f14/);
   assert.match(tokens, /prefers-color-scheme/);
@@ -129,6 +131,47 @@ test('default map run stays free of ui artifacts and reports ui-scan not checked
   for (const file of UI_FILES) assert.ok(!existsSync(join(workspace.dir, 'map', file)), `${file} should not exist`);
   const digest = await readFile(join(workspace.dir, 'map', 'map.md'), 'utf8');
   assert.ok(!digest.includes('## UI Summary'));
+});
+
+test('ui scan filters filesystem paths from routes and pairs windows with page loads', async (t) => {
+  const { projectDir, tree } = await project(t);
+  await mkdir(join(tree, 'src'), { recursive: true });
+  await writeFile(join(tree, 'src', 'main.js'), [
+    "const { BrowserWindow } = require('electron');",
+    "const win = new BrowserWindow({ width: 1024, height: 768, webPreferences: { sandbox: true } });",
+    "win.loadURL('app://dashboard');",
+    "const cfg = { path: '/System/Library/CoreServices/Finder.app', to: '/dashboard/settings' };"
+  ].join('\n'));
+  await writeFile(join(tree, 'src', 'router.tsx'), [
+    "export const routes = <Router><Route path=\"/settings\" element={<Settings/>}/><Route path=\"/users/:id\" element={<User/>}/></Router>;"
+  ].join('\n'));
+  const { workspace } = await createReMap(projectDir, tree, undefined, { ui: true });
+  const windows = await readFile(join(workspace.dir, 'map', 'ui-windows.jsonl'), 'utf8');
+  assert.match(windows, /page-load \.loadURL app:\/\/dashboard/);
+  assert.match(windows, /route \/dashboard\/settings/);
+  assert.match(windows, /route \/settings/);
+  assert.match(windows, /route \/users\/:id/);
+  assert.ok(!windows.split('\n').some((line) => line.includes('route /System')), 'filesystem path leaked into route rows');
+});
+
+test('deep mode widens ui budgets and is cached separately from plain --ui', async (t) => {
+  const { projectDir, tree } = await project(t);
+  await mkdir(tree, { recursive: true });
+  await writeFile(join(tree, 'main.js'), "const { BrowserWindow } = require('electron');\nnew BrowserWindow({ width: 800, webPreferences: { nodeIntegration: false, contextIsolation: true, preload: 'p.js' } });\n".repeat(30));
+  const shallow = await createReMap(projectDir, tree, undefined, { ui: true });
+  assert.equal(shallow.manifest.ui_deep, undefined);
+  const deep = await createReMap(projectDir, tree, undefined, { deep: true });
+  assert.equal(deep.manifest.ui_deep, true);
+  assert.equal(deep.manifest.ui_scanner_version, '2');
+  assert.equal(deep.manifest.reanalyzed_files > 0, true, 'deep run must rescan ui rows');
+  const again = await createReMap(projectDir, tree, undefined, { deep: true });
+  assert.equal(again.manifest.cache_hit, true);
+  // Switching modes invalidates the manifest cache and rescans ui rows once.
+  const back = await createReMap(projectDir, tree, undefined, { ui: true });
+  assert.equal(back.manifest.ui_deep, undefined);
+  assert.equal(back.manifest.reanalyzed_files > 0, true);
+  const backCached = await createReMap(projectDir, tree, undefined, { ui: true });
+  assert.equal(backCached.manifest.cache_hit, true, 'plain --ui cache entry remains valid');
 });
 
 test('ui scan on a tree with no UI signals reports not found', async (t) => {

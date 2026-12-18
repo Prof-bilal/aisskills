@@ -40,6 +40,7 @@ export interface ReMapManifest {
   schema_version: 1;
   scanner_version: string;
   ui_scanner_version?: string;
+  ui_deep?: boolean;
   sample_sha256: string;
   extracted_root: string | null;
   extracted_fingerprint: string | null;
