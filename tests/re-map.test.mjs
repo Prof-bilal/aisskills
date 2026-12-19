@@ -90,6 +90,22 @@ test('map scans packed asar entries without an extracted tree', async (t) => {
   assert.equal(manifest.recommended_source_paths[0], 'package.json');
 });
 
+test('map scans a source directory and recommends the flagged files', async (t) => {
+  const { root, projectDir } = await project(t);
+  const tree = join(root, 'source-tree');
+  await mkdir(join(tree, 'Sources'), { recursive: true });
+  await writeFile(join(tree, 'Sources', 'Shield.swift'), 'let url = URL(string: "https://tracker.example.com/ads")!\nlet key = "sk_live_abcdefgh12345678"\n');
+  await writeFile(join(tree, 'Sources', 'App.swift'), 'let name = "Search"\n');
+
+  const { manifest } = await createReMap(projectDir, tree);
+  assert.deepEqual(manifest.formats, ['Text/source']);
+  assert.equal(manifest.files_scanned, 2);
+  assert.equal(status(manifest, 'endpoints'), 'FOUND');
+  assert.equal(status(manifest, 'secrets'), 'FOUND');
+  assert.ok(manifest.recommended_source_paths.includes('Sources/Shield.swift'));
+  assert.ok(!manifest.recommended_source_paths.includes('Sources/App.swift'));
+});
+
 test('map recommends package.json first and excludes minified and vendor files', async (t) => {
   const { root, projectDir, tree } = await project(t);
   await mkdir(tree, { recursive: true });

@@ -39,6 +39,8 @@ export interface ReMapCheck { id: string; status: ReCheckStatus; scanned_files: 
 export interface ReMapManifest {
   schema_version: 1;
   scanner_version: string;
+  ui_scanner_version?: string;
+  ui_deep?: boolean;
   sample_sha256: string;
   extracted_root: string | null;
   extracted_fingerprint: string | null;
@@ -62,9 +64,38 @@ export interface ReWorkspace {
 const EVIDENCE_FILE = 'evidence.jsonl';
 const MANIFEST_FILE = 'manifest.json';
 
-async function hashFile(path: string): Promise<{ sha256: string; size: number }> {
+const SKIP_TREE_DIRS = new Set(['node_modules', '.git', '.ai']);
+
+/** Deterministic hash of a source tree: relative path, size and bytes of every file. */
+async function hashDirectory(path: string): Promise<{ sha256: string; size: number }> {
+  const files: { relative: string; absolute: string }[] = [];
+  async function visit(dir: string, prefix: string): Promise<void> {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      if (entry.isSymbolicLink() || SKIP_TREE_DIRS.has(entry.name)) continue;
+      const absolute = join(dir, entry.name);
+      const relativePath = prefix ? `${prefix}/${entry.name}` : entry.name;
+      if (entry.isDirectory()) await visit(absolute, relativePath);
+      else if (entry.isFile()) files.push({ relative: relativePath, absolute });
+    }
+  }
+  await visit(path, '');
+  files.sort((a, b) => a.relative.localeCompare(b.relative));
+  const hash = createHash('sha256');
+  let size = 0;
+  for (const file of files) {
+    const info = await stat(file.absolute);
+    size += info.size;
+    hash.update(`${file.relative}\0${info.size}\0`);
+    for await (const chunk of createReadStream(file.absolute)) hash.update(chunk as Buffer);
+  }
+  return { sha256: hash.digest('hex'), size };
+}
+
+/** Hash one shipped file, or a whole source tree when the sample is a directory. */
+async function hashSample(path: string): Promise<{ sha256: string; size: number }> {
   const info = await stat(path);
-  if (!info.isFile()) throw new Error(`sample is not a regular file: ${path}`);
+  if (info.isDirectory()) return hashDirectory(path);
+  if (!info.isFile()) throw new Error(`sample is not a file or directory: ${path}`);
   const hash = createHash('sha256');
   for await (const chunk of createReadStream(path)) hash.update(chunk as Buffer);
   return { sha256: hash.digest('hex'), size: info.size };
@@ -77,7 +108,7 @@ export function reRoot(project: string): string {
 /** Open (or create) the workspace for a sample. Same bytes always map to the same directory. */
 export async function openReWorkspace(project: string, samplePath: string): Promise<ReWorkspace> {
   const absoluteSamplePath = resolve(samplePath);
-  const { sha256, size } = await hashFile(absoluteSamplePath);
+  const { sha256, size } = await hashSample(absoluteSamplePath);
   const dir = join(reRoot(project), sha256);
   const manifestPath = join(dir, MANIFEST_FILE);
   try {
@@ -105,7 +136,7 @@ export async function readReManifest(dir: string): Promise<ReManifest> {
 export async function verifySampleUnchanged(dir: string): Promise<{ unchanged: boolean; before: string; after: string | null; error?: string }> {
   const manifest = await readReManifest(dir);
   try {
-    const { sha256 } = await hashFile(manifest.sample.path);
+    const { sha256 } = await hashSample(manifest.sample.path);
     return { unchanged: sha256 === manifest.sample.sha256, before: manifest.sample.sha256, after: sha256 };
   } catch (error) {
     return { unchanged: false, before: manifest.sample.sha256, after: null, error: error instanceof Error ? error.message : String(error) };
