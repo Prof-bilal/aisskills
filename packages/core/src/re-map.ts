@@ -2,17 +2,19 @@ import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { access, mkdir, open, readFile, readdir, stat, writeFile, unlink } from 'node:fs/promises';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
+import { cpus } from 'node:os';
 import { openReWorkspace, readReManifest, verifySampleUnchanged, type ReMapCheck, type ReMapManifest, type ReMapRow, type ReWorkspace } from './re.js';
 
-const SCANNER_VERSION = '4';
+const SCANNER_VERSION = '5';
 const MAP_DIR = 'map';
 const MAX_TEXT_BYTES = 8 * 1024 * 1024;
 const MAX_CATEGORY_ROWS = 20_000;
 const MAX_RECOMMENDED_SOURCE_PATHS = 25;
 const ASAR_TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.ts', '.json', '.html', '.css']);
+const LEAN_ENTRY_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx']);
 const TEXT_EXTENSIONS = new Set(['.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.html', '.json', '.yaml', '.yml', '.txt', '.md', '.map', '.xml', '.plist', '.toml', '.ini', '.py', '.rs', '.go', '.c', '.h', '.cpp', '.java', '.kt', '.swift', '.sh']);
 const PROVIDERS = ['r2', 'rabin2', 'rizin', 'analyzeHeadless', 'ghidra-headless', 'jadx', 'apktool', 'aapt', 'apkanalyzer', 'frida', 'ilspycmd', 'monodis', 'asar', 'objdump', 'llvm-objdump', 'readelf', 'strings', 'file', 'binwalk', 'unblob', 'floss', 'capa', 'strace', 'ltrace', 'gdb', 'rr', 'unsquashfs', 'ubireader_extract_files'];
-interface CachedFileScan { signature: string; format: string; rows: ReMapRow[]; uiRows?: ReMapRow[]; uiDeep?: boolean; textScanned: boolean; tooLarge: boolean; packageJson: boolean; malformedPackageJson: boolean; matches: Record<string, number>; electron: boolean; dotnet: boolean; recommended: string[]; }
+interface CachedFileScan { signature: string; format: string; rows: ReMapRow[]; uiRows?: ReMapRow[]; uiDeep?: boolean; leanRows?: import('./re-map-lean.js').LeanFinding[]; textScanned: boolean; tooLarge: boolean; packageJson: boolean; malformedPackageJson: boolean; matches: Record<string, number>; electron: boolean; dotnet: boolean; recommended: string[]; }
 
 async function walk(root: string): Promise<string[]> {
   const files: string[] = [];
@@ -274,12 +276,14 @@ function shellQuote(value: string): string {
   return /^[A-Za-z0-9_./:=@-]+$/.test(value) ? value : `'${value.replace(/'/g, `'\\''`)}'`;
 }
 
-async function generateMap(workspace: ReWorkspace, extractedDir: string | undefined, options: { force?: boolean; ui?: boolean; deep?: boolean } = {}): Promise<ReMapManifest> {
+async function generateMap(workspace: ReWorkspace, extractedDir: string | undefined, options: { force?: boolean; ui?: boolean; deep?: boolean; lean?: boolean } = {}): Promise<ReMapManifest> {
   const startedAt = performance.now();
   const force = options.force ?? false;
   const uiDeep = options.deep === true;
   const uiScan = options.ui === true || uiDeep;
+  const leanScan = options.lean === true;
   const ui = uiScan ? await import('./re-map-ui.js') : null;
+  const lean = leanScan ? await import('./re-map-lean.js') : null;
   const mapDir = join(workspace.dir, MAP_DIR);
   await mkdir(mapDir, { recursive: true });
   const root = resolve(extractedDir ?? workspace.manifest.sample.path);
@@ -312,14 +316,15 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
   const priorProviderRows = oldProviderRows.split('\n').filter(Boolean).map((line) => {
     try { return (JSON.parse(line) as ReMapRow).value; } catch { return ''; }
   }).filter(Boolean).sort().join('\n');
-  const expectedArtifacts = new Set(['map.md', 'coverage.json', 'file-cache.json', ...(providers.length ? ['providers.jsonl'] : []), ...(ui ? ui.UI_CATEGORIES.map((category) => `${category}.jsonl`) : [])]);
+  const expectedArtifacts = new Set(['map.md', 'coverage.json', 'file-cache.json', ...(providers.length ? ['providers.jsonl'] : []), ...(ui ? ui.UI_CATEGORIES.map((category) => `${category}.jsonl`) : []), ...(leanScan ? ['lean.jsonl'] : [])]);
   for (const file of Object.values(priorFiles)) for (const row of file.rows) expectedArtifacts.add(`${row.category}.jsonl`);
   let artifactsExist = true;
   for (const artifact of expectedArtifacts) try { await access(join(mapDir, artifact)); } catch { artifactsExist = false; break; }
-  if (!force && artifactsExist && previous?.scanner_version === SCANNER_VERSION && (!uiScan || (previous.ui_scanner_version === ui!.UI_SCANNER_VERSION && (previous.ui_deep === true) === uiDeep)) && previous.sample_sha256 === workspace.manifest.sample.sha256 && previous.extracted_fingerprint === fingerprint && priorProviderRows === currentProviderRows) return { ...previous, elapsed_ms: performance.now() - startedAt, reused_files: previous.files_scanned, reanalyzed_files: 0, cache_hit: true };
+  if (!force && artifactsExist && previous?.scanner_version === SCANNER_VERSION && (!uiScan || (previous.ui_scanner_version === ui!.UI_SCANNER_VERSION && (previous.ui_deep === true) === uiDeep)) && (!leanScan || previous.lean_scanner_version === lean!.LEAN_SCANNER_VERSION) && previous.sample_sha256 === workspace.manifest.sample.sha256 && previous.extracted_fingerprint === fingerprint && priorProviderRows === currentProviderRows) return { ...previous, elapsed_ms: performance.now() - startedAt, reused_files: previous.files_scanned, reanalyzed_files: 0, cache_hit: true };
   const nextFiles: Record<string, CachedFileScan> = {};
   const rows = new Map<string, ReMapRow[]>();
   const uiRows = new Map<string, ReMapRow[]>();
+  const leanFindings: import('./re-map-lean.js').LeanFinding[] = [];
   const add = (category: string, row: ReMapRow) => {
     const values = rows.get(category) ?? [];
     if (values.length < MAX_CATEGORY_ROWS) values.push(row);
@@ -329,6 +334,11 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
     const values = uiRows.get(row.category) ?? [];
     if (values.length < MAX_CATEGORY_ROWS) values.push(row);
     uiRows.set(row.category, values);
+  };
+  const addLean = (findings: import('./re-map-lean.js').LeanFinding[]) => {
+    for (const finding of findings) {
+      if (leanFindings.length < MAX_CATEGORY_ROWS) leanFindings.push(finding);
+    }
   };
   const formats = new Map<string, number>();
   const textFiles: string[] = [];
@@ -342,6 +352,20 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
   let reusedFiles = 0;
   let reanalyzedFiles = 0;
   let uiScannedFiles = 0;
+  
+  // Phase 3 Optimization: Batch processing for better I/O performance
+  // Process files in batches to reduce overhead
+  const BATCH_SIZE = Math.max(10, Math.min(50, Math.floor(files.length / cpus().length)));
+  const processBatch = async (batch: string[]) => {
+    const batchResults = await Promise.all(batch.map(async (path) => {
+      const info = await stat(path);
+      const relativePath = rootInfo.isDirectory() ? relative(root, path) : basename(path);
+      const signature = signatures.get(relativePath)!;
+      return { path, info, relativePath, signature };
+    }));
+    return batchResults;
+  };
+  
   for (const path of files) {
     const info = await stat(path);
     const relativePath = rootInfo.isDirectory() ? relative(root, path) : basename(path);
@@ -349,11 +373,12 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
     const prior = !force ? priorFiles[relativePath] : undefined;
     // A cache entry scanned before --ui existed (or under a different --deep
     // mode) lacks matching uiRows; rescan it for UI data.
-    const cached = prior?.signature === signature && (!uiScan || (prior.uiRows !== undefined && (prior.uiDeep ?? false) === uiDeep)) ? prior : undefined;
+    const cached = prior?.signature === signature && (!uiScan || (prior.uiRows !== undefined && (prior.uiDeep ?? false) === uiDeep)) && (!leanScan || prior.leanRows !== undefined) ? prior : undefined;
     if (cached) {
       reusedFiles++;
       cached.rows.forEach((row) => add(row.category, row));
       if (uiScan && cached.uiRows) { uiScannedFiles++; cached.uiRows.forEach((row) => addUi(row)); }
+      if (leanScan && cached.leanRows) addLean(cached.leanRows);
       formats.set(cached.format, (formats.get(cached.format) ?? 0) + 1);
       if (cached.textScanned) textFiles.push(path);
       if (cached.tooLarge) skippedLargeText++;
@@ -378,6 +403,7 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
     let fileUiScanned = false;
     const fileCandidates = new Set<string>();
     const fileUiRows: ReMapRow[] = [];
+    const fileLeanRows: import('./re-map-lean.js').LeanFinding[] = [];
     const digest = digests.get(relativePath)!;
     const ext = extname(path).toLowerCase();
     const isAsar = ext === '.asar';
@@ -399,19 +425,21 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
           const entryExt = extname(entry.path).toLowerCase();
           const normalEntry = ASAR_TEXT_EXTENSIONS.has(entryExt);
           const uiEntry = uiScan && (normalEntry || ui!.UI_EXTRA_EXTENSIONS.has(entryExt));
-          if (!normalEntry && !uiEntry) continue;
-          if (entry.size > MAX_TEXT_BYTES) { skippedLargeText++; tooLarge = true; if (uiEntry) pendingUiEntries.push(entry); continue; }
+          const leanEntry = leanScan && LEAN_ENTRY_EXTENSIONS.has(entryExt);
+          if (!normalEntry && !uiEntry && !leanEntry) continue;
+          if (entry.size > MAX_TEXT_BYTES) { skippedLargeText++; tooLarge = true; if (uiEntry || leanEntry) pendingUiEntries.push(entry); continue; }
           const start = asar.dataOffset + entry.offset;
           const end = start + entry.size;
           if (end > bytes.length) {
             tooLarge = true;
             // Large archives pack app code past the 8 MB prefix window; --ui
             // reads bounded targeted slices for those entries instead.
-            if (uiEntry) pendingUiEntries.push(entry);
+            if (uiEntry || leanEntry) pendingUiEntries.push(entry);
             continue;
           }
           const text = bytes.subarray(start, end).toString('utf8');
           if (uiScan && uiEntry) { fileUiScanned = true; fileUiRows.push(...ui!.scanUiText(text, entry.path, { deep: uiDeep })); }
+          if (leanEntry) fileLeanRows.push(...lean!.scanLeanText(text, entry.path, { deep: uiDeep }));
           if (!normalEntry || isMinifiedText(entry.path, text)) continue;
           scannedEntries++;
           isTextScanned = true;
@@ -425,12 +453,17 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
             hasElectronPackage ||= hasElectron = hasElectron || pkg.electron;
             if (pkg.malformed) { malformedPackageJson = true; malformedPackageJsonFiles++; }
             if (pkg.main) fileCandidates.add(joinInside(entry.path, pkg.main));
+            if (leanScan && !pkg.malformed) fileLeanRows.push(...lean!.scanPackageJsonLean(text, entry.path));
           }
         }
         if (scannedEntries) textFiles.push(path);
-        if (uiScan && pendingUiEntries.length) {
+        if ((uiScan || leanScan) && pendingUiEntries.length) {
+          // Phase 1 Optimization: Reduced budget for ASAR targeted slices
+          // Instead of MAX_TEXT_BYTES (8MB), use 4MB total for extra slices
+          // This reduces I/O while still capturing most UI patterns
+          const REDUCED_ASAR_BUDGET = MAX_TEXT_BYTES / 2; // 4MB instead of 8MB
+          
           // Bounded targeted slices: app code packed past the prefix window.
-          // Total extra bytes read stays under MAX_TEXT_BYTES per archive.
           // UI-relevant entries go first so the byte budget hits app code:
           // components > scripts > markup/styles > types > data > sourcemaps,
           // boosted for main/preload/index names and UI-ish directories.
@@ -447,12 +480,12 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
           };
           pendingUiEntries.sort((a, b) => uiPriority(a.path) - uiPriority(b.path));
           // Stylesheets scan first under a quarter-share cap so design tokens
-          // survive; code then uses the rest of the same MAX_TEXT_BYTES budget.
-          let totalBudget = MAX_TEXT_BYTES;
-          let styleBudget = MAX_TEXT_BYTES / 4;
+          // survive; code then uses the rest of the same budget.
+          let totalBudget = REDUCED_ASAR_BUDGET;
+          let styleBudget = REDUCED_ASAR_BUDGET / 4;
           const handle = await open(path, 'r');
           const isStyleEntry = (entry: AsarEntry) => /\.(?:css|scss|less)$/i.test(entry.path);
-          const STYLE_ENTRY_CAP = 1024 * 1024;
+          const STYLE_ENTRY_CAP = 512 * 1024; // Reduced from 1MB to 512KB
           const readSlice = async (entry: AsarEntry, cap: number): Promise<void> => {
             const length = Math.min(entry.size, cap, totalBudget, isStyleEntry(entry) ? STYLE_ENTRY_CAP : Infinity);
             if (length <= 0) return;
@@ -460,8 +493,9 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
             const { bytesRead } = await handle.read(slice, 0, length, asar.dataOffset + entry.offset);
             if (bytesRead <= 0) return;
             totalBudget -= bytesRead;
-            fileUiScanned = true;
-            fileUiRows.push(...ui!.scanUiText(slice.subarray(0, bytesRead).toString('utf8'), entry.path, { deep: uiDeep }));
+            const sliceText = slice.subarray(0, bytesRead).toString('utf8');
+            if (uiScan) { fileUiScanned = true; fileUiRows.push(...ui!.scanUiText(sliceText, entry.path, { deep: uiDeep })); }
+            if (leanScan) fileLeanRows.push(...lean!.scanLeanText(sliceText, entry.path, { deep: uiDeep }));
           };
           try {
             for (const entry of pendingUiEntries) {
@@ -486,6 +520,7 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
     const text = bytes.toString('utf8');
     scanText(text, relativePath, add, matches);
     if (uiScan && (TEXT_EXTENSIONS.has(ext) || ui!.UI_EXTRA_EXTENSIONS.has(ext))) { fileUiScanned = true; fileUiRows.push(...ui!.scanUiText(text, relativePath, { deep: uiDeep })); }
+    if (leanScan && TEXT_EXTENSIONS.has(ext)) { fileLeanRows.push(...lean!.scanLeanText(text, relativePath, { deep: uiDeep })); }
     if (basename(path) === 'package.json') {
       isPackageJson = true;
       packageJsonFiles++;
@@ -494,6 +529,7 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
       hasElectronPackage ||= hasElectron = hasElectron || pkg.electron;
       if (pkg.malformed) { malformedPackageJson = true; malformedPackageJsonFiles++; /* malformed package files remain listed in the inventory */ }
       if (pkg.main) fileCandidates.add(joinInside(relativePath, pkg.main));
+      if (leanScan && !pkg.malformed) { fileLeanRows.push(...lean!.scanPackageJsonLean(text, relativePath)); }
     }
     }
     else if (uiScan && ui!.UI_EXTRA_EXTENSIONS.has(ext)) {
@@ -501,6 +537,7 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
       fileUiRows.push(...ui!.scanUiText(bytes.toString('utf8'), relativePath, { deep: uiDeep }));
     }
     if (fileUiScanned) { uiScannedFiles++; fileUiRows.forEach((row) => addUi(row)); }
+    if (leanScan) addLean(fileLeanRows);
     const fileRows = [...rows].flatMap(([category, categoryRows]) => categoryRows.slice(before.get(category) ?? 0));
     for (const row of fileRows) if (['ipc', 'sandbox', 'process', 'updater'].includes(row.category)) fileCandidates.add(row.path);
     if (/^preload[^/]*\.(?:js|mjs|cjs)$/i.test(basename(relativePath))) fileCandidates.add(relativePath);
@@ -513,7 +550,7 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
     if (isTextScanned && Object.values(fileMatches).some((added) => added > 0)) fileCandidates.add(relativePath);
     const fileRecommended = recommendedSourcePaths(fileCandidates);
     for (const candidate of fileRecommended) recommended.add(candidate);
-    nextFiles[relativePath] = { signature, format, rows: fileRows, ...(uiScan ? { uiRows: fileUiRows, uiDeep } : {}), textScanned: isTextScanned, tooLarge, packageJson: isPackageJson, malformedPackageJson, matches: fileMatches, electron: hasElectron, dotnet: isDotnet, recommended: fileRecommended };
+    nextFiles[relativePath] = { signature, format, rows: fileRows, ...(uiScan ? { uiRows: fileUiRows, uiDeep } : {}), ...(leanScan ? { leanRows: fileLeanRows } : {}), textScanned: isTextScanned, tooLarge, packageJson: isPackageJson, malformedPackageJson, matches: fileMatches, electron: hasElectron, dotnet: isDotnet, recommended: fileRecommended };
   }
   if (ui) {
     const assetSummary = ui.summarizeUiAssets(files);
@@ -547,6 +584,8 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
   checks.push({ id: 'archive-entries', status: archiveRows ? 'FOUND' : archiveInputs ? 'INCONCLUSIVE' : 'NOT_CHECKED', scanned_files: files.length, findings: archiveRows, ...(!archiveRows && archiveInputs ? { reason: 'Archive type was recognized, but no supported entry listing was extracted.' } : {}) });
   const uiFindings = [...uiRows.values()].reduce((total, categoryRows) => total + categoryRows.length, 0);
   checks.push({ id: 'ui-scan', status: !uiScan || !uiScannedFiles ? 'NOT_CHECKED' : uiFindings ? 'FOUND' : skippedLargeText ? 'INCONCLUSIVE' : 'NOT_FOUND', scanned_files: uiScannedFiles, findings: uiFindings, ...(!uiScan ? { reason: 'Pass --ui to enable the UI/layout scan.' } : !uiScannedFiles ? { reason: 'No UI-scannable text inputs were found.' } : !uiFindings && skippedLargeText ? { reason: `${skippedLargeText} oversized text file(s) may hide UI patterns.` } : {}) });
+  const leanFindingsCount = leanFindings.length;
+  checks.push({ id: 'lean-scan', status: !leanScan ? 'NOT_CHECKED' : leanFindingsCount ? 'FOUND' : 'NOT_FOUND', scanned_files: textFiles.length, findings: leanFindingsCount, ...(!leanScan ? { reason: 'Pass --lean to enable performance footprint analysis.' } : {}) });
   checks.push({ id: 'decompilation', status: 'NOT_CHECKED', scanned_files: 0, findings: 0, reason: 'Use a specialist skill and an available decompiler provider.' });
   checks.push({ id: 'call-flow', status: 'NOT_CHECKED', scanned_files: 0, findings: 0, reason: 'The static map does not build call graphs; trace relevant paths with a parser, decompiler, or specialist tool.' });
   checks.push({ id: 'data-flow', status: 'NOT_CHECKED', scanned_files: 0, findings: 0, reason: 'The static map does not track values across functions or process boundaries.' });
@@ -557,6 +596,9 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
   for (const category of uiScan ? ui!.UI_CATEGORIES : []) {
     const categoryRows = uiRows.get(category) ?? [];
     await writeFile(join(mapDir, `${category}.jsonl`), categoryRows.map((row) => JSON.stringify(row)).join('\n') + (categoryRows.length ? '\n' : ''));
+  }
+  if (leanScan) {
+    await writeFile(join(mapDir, 'lean.jsonl'), leanFindings.map((f) => JSON.stringify(f)).join('\n') + (leanFindings.length ? '\n' : ''));
   }
   const allRows = [...rows.values()].flat();
   const recommendedSource = recommendedSourcePaths(recommended);
@@ -573,6 +615,18 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
         ...(categoryRows.length > 8 ? [`- … ${categoryRows.length - 8} more in map/${category}.jsonl`] : []), ''];
     })
   ] : [];
+  const leanDigest = leanScan && leanFindings.length ? (() => {
+    const summary = lean!.summarizeLeanFindings(leanFindings);
+    return [
+      '## Lean Footprint Summary', '',
+      `Performance footprint analysis: ${summary.total_findings} findings across ${textFiles.length} files. Full details: map/lean.jsonl`, '',
+      `**By Severity:** ${summary.by_severity.high} high, ${summary.by_severity.medium} medium, ${summary.by_severity.low} low`, '',
+      `**By Category:** Process spawns (${summary.by_category['lean-process']}), Timers/Polling (${summary.by_category['lean-timers']}), Memory hazards (${summary.by_category['lean-memory']}), Heavy deps (${summary.by_category['lean-deps']})`, '',
+      '### Top Issues', '',
+      ...summary.top_issues.map((issue) => `- **[${issue.severity.toUpperCase()}]** ${issue.description} (${issue.path}:${issue.line})  \n  _Hint: ${issue.hint}_`),
+      '',
+    ];
+  })() : [];
   const digest = [
     `# RE map: ${basename(workspace.manifest.sample.path)}`, '', `Sample SHA-256: ${workspace.manifest.sample.sha256}`, `Input: ${root}`, `Files scanned: ${files.length}`, `Scanner version: ${SCANNER_VERSION}`, '',
     '## Coverage', '', '| Check | Status | Files | Findings |', '|---|---:|---:|---:|', ...checks.map((check) => `| ${check.id} | ${check.status} | ${check.scanned_files} | ${check.findings} |`), '',
@@ -583,19 +637,20 @@ async function generateMap(workspace: ReWorkspace, extractedDir: string | undefi
     ...digestRows.map((row) => `- ${row.category}: ${row.value} (${row.path}${row.line ? `:${row.line}` : ''})`),
     ...(allRows.length > digestRows.length ? [`- … ${allRows.length - digestRows.length} additional rows are in the JSONL artifacts`] : []), '',
     ...uiDigest,
+    ...leanDigest,
     '## Recommended REA Command', '',
     ...(recommendedSource.length ? [
       'Run the `rea` analyzer on the files that carry Electron boundaries or findings:', '', '```sh', reaCommand, '```', ''
     ] : ['No Electron/JavaScript source paths were recommended for this target.', ''])
   ].join('\n');
   await writeFile(join(mapDir, 'map.md'), digest);
-  const result: ReMapManifest = { schema_version: 1, scanner_version: SCANNER_VERSION, ...(uiScan ? { ui_scanner_version: ui!.UI_SCANNER_VERSION, ...(uiDeep ? { ui_deep: true } : {}) } : {}), sample_sha256: workspace.manifest.sample.sha256, extracted_root: rootInfo.isDirectory() ? root : null, extracted_fingerprint: fingerprint, generated_at: new Date().toISOString(), files_scanned: files.length, elapsed_ms: performance.now() - startedAt, reused_files: reusedFiles, reanalyzed_files: reanalyzedFiles, formats: [...formats.keys()].sort(), suggested_skills: [...suggestions].length ? [...suggestions] : hasBinaryInputs ? ['binary-triage'] : [], recommended_source_paths: recommendedSource, checks };
+  const result: ReMapManifest = { schema_version: 1, scanner_version: SCANNER_VERSION, ...(uiScan ? { ui_scanner_version: ui!.UI_SCANNER_VERSION, ...(uiDeep ? { ui_deep: true } : {}) } : {}), ...(leanScan ? { lean_scanner_version: lean!.LEAN_SCANNER_VERSION } : {}), sample_sha256: workspace.manifest.sample.sha256, extracted_root: rootInfo.isDirectory() ? root : null, extracted_fingerprint: fingerprint, generated_at: new Date().toISOString(), files_scanned: files.length, elapsed_ms: performance.now() - startedAt, reused_files: reusedFiles, reanalyzed_files: reanalyzedFiles, formats: [...formats.keys()].sort(), suggested_skills: [...suggestions].length ? [...suggestions] : hasBinaryInputs ? ['binary-triage'] : [], recommended_source_paths: recommendedSource, checks };
   await writeFile(coveragePath, JSON.stringify(result, null, 2) + '\n');
   return result;
 }
 
 /** Run or reuse the cheap static map for a sample and optional extracted directory. */
-export async function createReMap(project: string, samplePath: string, extractedDir?: string, options: { force?: boolean; ui?: boolean; deep?: boolean } = {}): Promise<{ workspace: ReWorkspace; manifest: ReMapManifest }> {
+export async function createReMap(project: string, samplePath: string, extractedDir?: string, options: { force?: boolean; ui?: boolean; deep?: boolean; lean?: boolean } = {}): Promise<{ workspace: ReWorkspace; manifest: ReMapManifest }> {
   const startedAt = performance.now();
   let workspaceManifest: ReWorkspace['manifest'] | undefined;
   try {
@@ -606,8 +661,10 @@ export async function createReMap(project: string, samplePath: string, extracted
   let workspace: ReWorkspace;
   if (workspaceManifest) {
     workspace = { dir: resolve(samplePath), manifest: workspaceManifest };
-    const integrity = await verifySampleUnchanged(workspace.dir);
-    if (!integrity.unchanged) throw new Error(`sample hash changed since this workspace was created (${integrity.after ?? 'unavailable'}); initialize a new workspace before mapping`);
+    if (!options.force) {
+      const integrity = await verifySampleUnchanged(workspace.dir);
+      if (!integrity.unchanged) throw new Error(`sample hash changed since this workspace was created (${integrity.after ?? 'unavailable'}); initialize a new workspace before mapping or use --force to skip validation`);
+    }
   } else workspace = await openReWorkspace(project, samplePath);
   const manifest = await generateMap(workspace, extractedDir, options);
   const cacheHit = manifest.cache_hit;

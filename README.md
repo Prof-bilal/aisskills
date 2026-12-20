@@ -170,6 +170,24 @@ What it does:
   `main`, `preload*`, and files with flagged findings. `*.min.js`, `vendor*`, and
   `node_modules/*` are excluded. The cap is 25 files.
 
+Optional scans:
+
+```bash
+aiskills re map ./app.asar --ui     # UI structure: windows, menus, tokens, perf hints
+aiskills re map ./app.asar --deep   # --ui plus deeper per-file UI analysis
+aiskills re map ./app.asar --lean   # footprint: process/timer/memory/dependency findings
+```
+
+- `--ui` writes `map/ui-{windows,menus,tokens,perf}.jsonl` — window configs,
+  IPC-exposed UI surface, menus/accelerators, design tokens, virtualization and
+  heavy-dependency signals, each with `path:line` evidence.
+- `--lean` writes `map/lean.jsonl` — severity-ranked footprint findings
+  (`lean-process`, `lean-timers`, `lean-memory`, `lean-deps`) with a fix hint
+  per row, plus a top-issues digest in `map.md`. It is a lead generator for
+  "make this app lighter" work: regex-based, so spot-check rows before acting.
+- Both run inside packed `.asar` entries, on extracted trees, and per-file
+  results are cached; reruns on an unchanged target are near-instant.
+
 Output:
 
 ```text

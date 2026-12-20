@@ -189,3 +189,25 @@ test('map marks dependency coverage inconclusive when a manifest is too large to
   assert.equal(status(manifest, 'deps'), 'INCONCLUSIVE');
   assert.match(manifest.checks.find((check) => check.id === 'deps').reason, /malformed|oversized/);
 });
+
+test('map --lean scans packed asar entries and reports footprint findings', async (t) => {
+  const { root, projectDir } = await project(t);
+  const sample = join(root, 'lean.asar');
+  await writeFile(sample, packAsar({
+    'package.json': JSON.stringify({ name: 'lean', version: '1.0.0', main: 'main.js' }),
+    'main.js': [
+      "const { execFileSync } = require('child_process');",
+      "execFileSync('git', ['status']);",
+      'setInterval(() => tick(), 50);',
+      "const data = fs.readFileSync('/etc/passwd', 'utf8');",
+      "JSON.parse(data);"
+    ].join('\n')
+  }));
+
+  const { workspace, manifest } = await createReMap(projectDir, sample, undefined, { lean: true });
+  assert.equal(status(manifest, 'lean-scan'), 'FOUND');
+  const lean = await readFile(join(workspace.dir, 'map', 'lean.jsonl'), 'utf8');
+  assert.match(lean, /lean-process/);
+  assert.match(lean, /lean-timers/);
+  assert.match(lean, /lean-memory/);
+});

@@ -1,7 +1,7 @@
 import { basename, extname } from 'node:path';
 import type { ReMapRow } from './re.js';
 
-export const UI_SCANNER_VERSION = '2';
+export const UI_SCANNER_VERSION = '3';
 export const UI_CATEGORIES = ['ui-windows', 'ui-menus', 'ui-tokens', 'ui-perf'] as const;
 export type UiCategory = (typeof UI_CATEGORIES)[number];
 
@@ -50,8 +50,34 @@ function snippet(text: string, index: number, limit = SNIPPET_LIMIT): string {
 /** Balanced-brace slice starting at the '{' at openIndex, string-aware, bounded. */
 function braceSlice(text: string, openIndex: number, limit: number): string {
   if (openIndex < 0 || text[openIndex] !== '{') return '';
-  let depth = 0;
+  
+  // Fast path for simple cases: single-line or small objects
   const end = Math.min(text.length, openIndex + limit);
+  const quickEnd = Math.min(end, openIndex + 200);
+  let depth = 0;
+  let hasNesting = false;
+  
+  for (let i = openIndex; i < quickEnd; i++) {
+    const ch = text[i];
+    if (ch === '"' || ch === "'" || ch === '`') {
+      i++;
+      while (i < quickEnd && text[i] !== ch) { if (text[i] === '\\') i++; i++; }
+      continue;
+    }
+    if (ch === '{') {
+      depth++;
+      if (depth > 1) hasNesting = true;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0) return text.slice(openIndex, i + 1);
+    }
+  }
+  
+  // If we found it in fast path, return early
+  if (depth === 0 || quickEnd >= end) return text.slice(openIndex, Math.min(quickEnd, end));
+  
+  // Full scan for complex nested objects
+  depth = 0;
   for (let i = openIndex; i < end; i++) {
     const ch = text[i];
     if (ch === '"' || ch === "'" || ch === '`') {
@@ -149,7 +175,12 @@ export function scanUiText(text: string, logicalPath: string, options: UiScanOpt
   const perKindCap = deep ? DEEP_PER_KIND_CAP : PER_KIND_CAP;
   const maxRowsPerFile = deep ? DEEP_MAX_UI_ROWS_PER_FILE : MAX_UI_ROWS_PER_FILE;
   const rows: ReMapRow[] = [];
-  const starts = lineStarts(text);
+  // Lazy lineStarts construction - only build when needed
+  let starts: number[] | null = null;
+  const getLineStarts = () => {
+    if (!starts) starts = lineStarts(text);
+    return starts;
+  };
   const counts: Record<string, number> = {};
   const seen = new Set<string>();
   const ext = extname(logicalPath).toLowerCase();
@@ -161,9 +192,11 @@ export function scanUiText(text: string, logicalPath: string, options: UiScanOpt
     if (seen.has(dedupe)) return;
     seen.add(dedupe);
     counts[category] = used + 1;
-    rows.push({ category, path: logicalPath, line: lineAt(starts, index), value: clean(value, valueLimit) });
+    rows.push({ category, path: logicalPath, line: lineAt(getLineStarts(), index), value: clean(value, valueLimit) });
   };
   const each = (pattern: RegExp, category: UiCategory, format: (m: RegExpExecArray) => string) => {
+    // Early termination: skip if category already full
+    if ((counts[category] ?? 0) >= perKindCap[category]) return;
     pattern.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = pattern.exec(text)) !== null) {
@@ -180,35 +213,62 @@ export function scanUiText(text: string, logicalPath: string, options: UiScanOpt
   }
   if (/tailwind\.config\.(?:js|ts|cjs|mjs)$/i.test(base)) emit('ui-tokens', 0, `tailwind config ${base}`);
 
-  // Windows, shells & views
+  // Phase 2 Optimization: Combined patterns to reduce regex passes
+  // Windows, shells & views - Combined window constructor and options patterns
   each(/\bnew\s+(?:[A-Za-z_$][\w$]*\.)*(BrowserWindow|BrowserView|WebContentsView|BaseWindow|Window|ApplicationWindow|NSWindow|GtkApplicationWindow|GtkWindow|AdwApplicationWindow|GtkPopover)\s*\(/g, 'ui-windows',
     (m) => `window ctor ${m[1]}${describeWindowOptions(text, m.index, deep) || snippet(text, m.index, snippetLimit)}${nearbyPageLoad(text, m.index + m[0].length)}`);
-  each(/\bwebPreferences\s*:\s*\{/g, 'ui-windows', (m) => `webPreferences ${snippet(text, m.index, snippetLimit)}`);
-  each(/\btitleBarStyle\s*:|\bvibrancy\s*:|\btrafficLightPosition\s*:/g, 'ui-windows', (m) => `window-option ${m[0].replace(/\s*:$/, '')}`);
-  each(/\bWindowGroup\b|\bMenuBarExtra\b|\b@main\b|\bstruct\s+\w+View\b|\bNSWindow\b/g, 'ui-windows', (m) => `swiftui/appKit ${m[0]}`);
-  each(/\bGtkApplicationWindow\b|\bGtkWindow\b|\bGtkListView\b|\bGtkColumnView\b|\bAdw\w+|\blibadwaita\b|\bgtk4\b/gi, 'ui-windows', (m) => `gtk ${m[0]}`);
-  if (ext === '.qml') each(/\bApplicationWindow\b|\bPane\b|\bDialog\b|\bDrawer\b|\bWindow\s*\{/g, 'ui-windows', (m) => `qml ${m[0]}`);
-  each(/\b(?:path|to)\s*[:=]\s*['"`](\/[^'"`\s/][^'"`\s]{0,120})['"`]/g, 'ui-windows', (m) => looksLikeRoute(m[1]) ? `route ${m[1]}` : '');
-  each(/<Route\b[^>]*?\bpath\s*=\s*['"`]([^'"`]+)['"`]/g, 'ui-windows', (m) => `route ${m[1]}`);
-  each(/\bcreateFileRoute\(\s*['"`]([^'"`]+)['"`]/g, 'ui-windows', (m) => `route ${m[1]}`);
-  each(/\bcreateBrowserRouter\b|\bcreateHashRouter\b|\bRouterProvider\b|\buseRoutes\b|<Route\b/g, 'ui-windows', (m) => `router ${m[0]}`);
+  
+  // Combined window-related patterns (webPreferences, titleBarStyle, etc.)
+  each(/\b(?:webPreferences|titleBarStyle|vibrancy|trafficLightPosition)\s*:/g, 'ui-windows', (m) => {
+    const key = m[0].replace(/\s*:$/, '');
+    return key === 'webPreferences' ? `webPreferences ${snippet(text, m.index, snippetLimit)}` : `window-option ${key}`;
+  });
+  
+  // Framework-specific UI patterns
+  each(/\b(?:WindowGroup|MenuBarExtra|@main|NSWindow)\b|\bstruct\s+\w+View\b/g, 'ui-windows', (m) => `swiftui/appKit ${m[0]}`);
+  each(/\b(?:GtkApplicationWindow|GtkWindow|GtkListView|GtkColumnView|libadwaita|gtk4)\b|\bAdw\w+/gi, 'ui-windows', (m) => `gtk ${m[0]}`);
+  if (ext === '.qml') each(/\b(?:ApplicationWindow|Pane|Dialog|Drawer)\b|\bWindow\s*\{/g, 'ui-windows', (m) => `qml ${m[0]}`);
+  
+  // Route patterns combined
+  each(/\b(?:path|to)\s*[:=]\s*['"`](\/[^'"`\s/][^'"`\s]{0,120})['"`]|<Route\b[^>]*?\bpath\s*=\s*['"`]([^'"`]+)['"`]|\bcreateFileRoute\(\s*['"`]([^'"`]+)['"`]/g, 'ui-windows', (m) => {
+    const route = m[1] || m[2] || m[3];
+    if (m[1] && !looksLikeRoute(m[1])) return '';
+    return `route ${route}`;
+  });
+  
+  // Router libraries
+  each(/\b(?:createBrowserRouter|createHashRouter|RouterProvider|useRoutes)\b|<Route\b/g, 'ui-windows', (m) => `router ${m[0]}`);
+  
+  // Page load methods
   each(/\.(?:loadURL|loadFile|loadData)\s*\(\s*['"`]([^'"`]{1,160})['"`]/g, 'ui-windows', (m) => `page-load ${m[0].slice(0, m[0].indexOf('('))} ${m[1]}`);
 
-  // Menus, tray & keybindings
-  each(/\bMenu\.buildFromTemplate\b|\bMenu\.setApplicationMenu\b|\bnew\s+Tray\s*\(|\bglobalShortcut\.register\b|\bregisterShortcut\b|\bbefore-quit-requests?\b/gi, 'ui-menus', (m) => `menu/tray ${m[0]}`);
-  each(/(?:CmdOrCtrl|CommandOrControl|Ctrl|Alt|Shift|Cmd|Super|Meta)(?:\+[A-Za-z0-9]+)+/g, 'ui-menus', (m) => `accelerator ${m[0]}`);
-  each(/\buseHotkeys\b|\buseKeyboardShortcut\b|\bmousetrap\b|\btinykeys\b|\bhotkeys-js\b|\breact-hotkeys-hook\b|\bkbar\b|\bcmdk\b/gi, 'ui-menus', (m) => `keybinding ${m[0]}`);
-  each(/\baddEventListener\(\s*['"`]key(?:down|press|up)['"`]|\.on\(\s*['"`]key(?:down|press|up)['"`]|\bonkey(?:down|press|up)\b/gi, 'ui-menus', (m) => `key-listener ${m[0]}`);
+  // Menus, tray & keybindings - Combined menu/tray patterns
+  each(/\b(?:Menu\.buildFromTemplate|Menu\.setApplicationMenu)\b|\bnew\s+Tray\s*\(|\b(?:globalShortcut\.register|registerShortcut|before-quit-requests?)\b/gi, 'ui-menus', (m) => `menu/tray ${m[0]}`);
+  
+  // Keyboard patterns combined
+  each(/(?:CmdOrCtrl|CommandOrControl|Ctrl|Alt|Shift|Cmd|Super|Meta)(?:\+[A-Za-z0-9]+)+|\b(?:useHotkeys|useKeyboardShortcut|mousetrap|tinykeys|hotkeys-js|react-hotkeys-hook|kbar|cmdk)\b/gi, 'ui-menus', (m) => 
+    m[0].includes('+') ? `accelerator ${m[0]}` : `keybinding ${m[0]}`
+  );
+  
+  // Key event listeners
+  each(/\b(?:addEventListener|\.on)\(\s*['"`]key(?:down|press|up)['"`]|\bonkey(?:down|press|up)\b/gi, 'ui-menus', (m) => `key-listener ${m[0]}`);
 
-  // Design tokens & theme
-  each(/--[a-zA-Z_][\w-]*\s*:\s*[^;{}\n]{1,120}/g, 'ui-tokens', (m) => `token ${m[0]}`);
-  each(/\bfont-family\s*:\s*[^;{}\n]{1,120}/gi, 'ui-tokens', (m) => `font ${m[0]}`);
-  each(/\bprefers-color-scheme\b|\bnativeTheme\b|\bdata-theme\b|\bclassList\.(?:toggle|add|remove)\(\s*['"`][^'"`]*(?:dark|light|theme)[^'"`]*['"`]|\bThemeProvider\b|\bnext-themes\b|\bdarkMode\s*:/gi, 'ui-tokens', (m) => `theme ${m[0]}`);
+  // Design tokens & theme - CSS variables and fonts
+  each(/--[a-zA-Z_][\w-]*\s*:\s*[^;{}\n]{1,120}|\bfont-family\s*:\s*[^;{}\n]{1,120}/gi, 'ui-tokens', (m) => 
+    m[0].startsWith('--') ? `token ${m[0]}` : `font ${m[0]}`
+  );
+  
+  // Theme-related patterns combined
+  each(/\b(?:prefers-color-scheme|nativeTheme|data-theme|ThemeProvider|next-themes|darkMode)\b|\bclassList\.(?:toggle|add|remove)\(\s*['"`][^'"`]*(?:dark|light|theme)[^'"`]*['"`]/gi, 'ui-tokens', (m) => `theme ${m[0]}`);
 
-  // Performance-relevant UI signals
-  each(/\breact-window\b|\breact-virtual\b|@tanstack\/react-virtual|\bvirtuoso\b|\bGtkListView\b|\bColumnWindow\b|\bFixedSizeList\b|\bVariableSizeList\b|\buseVirtuali[sz]er\w*|\bvirtualiz\w*/gi, 'ui-perf', (m) => `virtualization ${m[0]}`);
-  each(/\bframer-motion\b|\bmotion\.(?:div|span|ul|li|p)\b|\brequestAnimationFrame\b|\blottie\b|@react-three|\bfrom\s+['"`]three['"`]|\bpixi\.js\b|\bkonva\b|\bpaper\.js\b|\bgsap\b|\bOffscreenCanvas\b|getContext\(\s*['"`](?:webgl2?|webgpu|2d)['"`]/gi, 'ui-perf', (m) => `heavy-ui ${m[0]}`);
-  each(/\bnew\s+Image\s*\(|\bcreateImageBitmap\b|\bimg\.decode\s*\(|\bcaches\.open\b|\bCacheStorage\b|\bnavigator\.serviceWorker\b/gi, 'ui-perf', (m) => `asset-cache ${m[0]}`);
+  // Performance-relevant UI signals - Virtualization libraries combined
+  each(/\b(?:react-window|react-virtual|virtuoso|GtkListView|ColumnWindow|FixedSizeList|VariableSizeList)\b|@tanstack\/react-virtual|\buseVirtuali[sz]er\w*|\bvirtualiz\w*/gi, 'ui-perf', (m) => `virtualization ${m[0]}`);
+  
+  // Heavy UI/animation libraries combined
+  each(/\b(?:framer-motion|lottie|pixi\.js|konva|paper\.js|gsap|OffscreenCanvas)\b|\bmotion\.(?:div|span|ul|li|p)\b|\brequestAnimationFrame\b|@react-three|\bfrom\s+['"`]three['"`]|getContext\(\s*['"`](?:webgl2?|webgpu|2d)['"`]/gi, 'ui-perf', (m) => `heavy-ui ${m[0]}`);
+  
+  // Asset/cache patterns combined
+  each(/\bnew\s+Image\s*\(|\b(?:createImageBitmap|caches\.open|CacheStorage|navigator\.serviceWorker)\b|\bimg\.decode\s*\(/gi, 'ui-perf', (m) => `asset-cache ${m[0]}`);
 
   return rows;
 }
