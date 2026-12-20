@@ -64,7 +64,7 @@ test('ui scan maps windows, menus, tokens and perf signals from a source tree', 
   const mapDir = join(workspace.dir, 'map');
   for (const file of UI_FILES) assert.ok(existsSync(join(mapDir, file)), `${file} missing`);
   assert.equal(status(manifest, 'ui-scan'), 'FOUND');
-  assert.equal(manifest.ui_scanner_version, '2');
+  assert.equal(manifest.ui_scanner_version, '3');
 
   const windows = await readFile(join(mapDir, 'ui-windows.jsonl'), 'utf8');
   assert.match(windows, /window ctor BrowserWindow/);
@@ -162,7 +162,7 @@ test('deep mode widens ui budgets and is cached separately from plain --ui', asy
   assert.equal(shallow.manifest.ui_deep, undefined);
   const deep = await createReMap(projectDir, tree, undefined, { deep: true });
   assert.equal(deep.manifest.ui_deep, true);
-  assert.equal(deep.manifest.ui_scanner_version, '2');
+  assert.equal(deep.manifest.ui_scanner_version, '3');
   assert.equal(deep.manifest.reanalyzed_files > 0, true, 'deep run must rescan ui rows');
   const again = await createReMap(projectDir, tree, undefined, { deep: true });
   assert.equal(again.manifest.cache_hit, true);
