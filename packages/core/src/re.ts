@@ -42,6 +42,21 @@ export interface ReMapManifest {
   ui_scanner_version?: string;
   ui_deep?: boolean;
   lean_scanner_version?: string;
+  lean_options_key?: string;
+  lean_metrics?: {
+    boot_bytes: number;
+    boot_files: number;
+    payload_bytes: number;
+    duplicate_or_dead_bytes: number;
+    duplicate_package_redundant_bytes: number;
+    source_map_bytes: number;
+    cards: number;
+    helper_processes?: number;
+    runtime_rss_bytes?: number;
+    runtime_pss_bytes?: number;
+    heap_total_self_bytes?: number;
+    heap_retainers?: number;
+  };
   sample_sha256: string;
   extracted_root: string | null;
   extracted_fingerprint: string | null;

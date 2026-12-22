@@ -355,12 +355,25 @@ async function reCommand(args: string[]): Promise<number> {
   }
   if (sub === 'map') {
     const sample = args[1];
-    if (!sample) { logger.error('Usage: aiskills re map <sample-path|workspace-dir> [--extracted=<dir>] [--ui] [--deep] [--lean] [--force] [--handoff=rea] [--rea-mode=structure-only|complete]'); return 2; }
+    if (!sample || sample.startsWith('--')) { logger.error('Usage: aiskills re map <sample-path|workspace-dir> [--extracted=<dir>] [--ui] [--deep] [--lean] [--runtime] [--pid=<pid>] [--snapshot=<file.heapsnapshot>] [--snapshot-after=<file.heapsnapshot>] [--idle-ms=<ms>] [--force] [--handoff=rea] [--rea-mode=structure-only|complete]'); return 2; }
     const handoff = option(args, 'handoff');
     if (handoff !== undefined && handoff !== 'rea') { logger.error('Unsupported --handoff value; only --handoff=rea is supported.'); return 2; }
     const mode = (option(args, 'rea-mode') ?? 'complete') as ReaSemanticMode;
     if (!REA_SEMANTIC_MODES.includes(mode)) { logger.error(`Invalid --rea-mode: ${mode}`); return 2; }
-    const result = await createReMap(context.root, sample, option(args, 'extracted'), { force: args.includes('--force'), ui: args.includes('--ui') || args.includes('--deep'), deep: args.includes('--deep'), lean: args.includes('--lean') });
+    const pidRaw = option(args, 'pid');
+    const pid = pidRaw === undefined ? undefined : Number(pidRaw);
+    if (pid !== undefined && (!Number.isInteger(pid) || pid <= 0)) { logger.error(`Invalid --pid: ${pidRaw}`); return 2; }
+    const idleRaw = option(args, 'idle-ms');
+    const idleMs = idleRaw === undefined ? undefined : Number(idleRaw);
+    if (idleMs !== undefined && (!Number.isFinite(idleMs) || idleMs < 0)) { logger.error(`Invalid --idle-ms: ${idleRaw}`); return 2; }
+    const snapshot = option(args, 'snapshot');
+    const snapshotAfter = option(args, 'snapshot-after');
+    const runtime = args.includes('--runtime') || pid !== undefined;
+    const lean = args.includes('--lean') || runtime || snapshot !== undefined || snapshotAfter !== undefined;
+    const result = await createReMap(context.root, sample, option(args, 'extracted'), {
+      force: args.includes('--force'), ui: args.includes('--ui') || args.includes('--deep'), deep: args.includes('--deep'),
+      lean, runtime, pid, snapshot, snapshotAfter, idleMs,
+    });
     const output: Record<string, unknown> = { workspace: result.workspace.dir, sha256: result.workspace.manifest.sample.sha256, map: join(result.workspace.dir, 'map'), ...result.manifest };
     let code = 0;
     if (handoff === 'rea') {
